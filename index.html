@@ -127,6 +127,7 @@ body.solo #soloHud{display:block}
 #soTrack{height:8px;border-radius:4px;background:rgba(255,255,255,.14);margin-top:5px;overflow:hidden}
 #soFill{display:block;height:100%;width:0;background:var(--gold)}
 #soNote{position:absolute;right:7%;top:36%;transform:translateY(-60%);font-family:var(--mono);font-size:64px;font-weight:700;color:var(--ink);text-shadow:0 2px 14px #000;text-align:right;max-width:40%;line-height:1.05}
+#soStaff{position:absolute;left:0;width:100%;top:50%;height:clamp(130px,22vh,190px);transform:translateY(-50%);pointer-events:none;z-index:3;opacity:.78;display:none}
 #soShake{position:absolute;right:7%;top:36%;transform:translateY(46px);font-size:13px;color:var(--gold);opacity:0;transition:opacity .15s}
 #soShake.on,#soShake.arm{opacity:1}
 #soHold span{white-space:nowrap}
@@ -311,6 +312,7 @@ body.solo #quick{display:none}
   <div id="soNote">C6</div>
   <div id="soShake">伸ばし中</div>
   <div id="soNext"></div>
+  <canvas id="soStaff"></canvas>
   <div class="row" id="soBtns"><button class="tb" id="soSensor">📳 センサーを使う</button><button class="tb" id="soSong">♪ 曲</button><button class="tb" id="soRestart">最初から</button><button class="tb" id="soFree">🎹 鍵盤で鳴らす</button></div>
   <div id="soKeys"></div>
   <button id="soHold" style="display:none" title="押してから振ると次の音へ進み、押している間はその音を伸ばす（ドラッグで移動・PC は Shift キー）"><b>🔒</b><span>伸ばす</span><small class="kHint">SHIFT</small></button>
@@ -903,7 +905,8 @@ function parseMIDI(buf) {
   }
   for (const q of open.values()) for (const o of q) notes.push({ t: o.t, dur: Math.max(0.1, sec - o.t), n: o.n, v: o.v, ch: o.ch });
   notes.sort((a, b) => a.t - b.t || a.n - b.n);
-  return { notes, names, progs, format: fmt };
+  const t0 = ev.find(e => e.k === 't');
+  return { notes, names, progs, format: fmt, spb: (t0 ? t0.us : 500000) / 1e6 };
 }
 function channelsOf(notes, names = {}, progs = {}) {
   const m = new Map();
@@ -949,7 +952,7 @@ function songNotes(song) {
     }
   }
   notes.sort((a, b) => a.t - b.t || a.n - b.n);
-  return { notes, names: { 0: 'メロディ', 1: '伴奏（和音）' }, progs: {} };
+  return { notes, names: { 0: 'メロディ', 1: '伴奏（和音）' }, progs: {}, spb };
 }
 
 /* ---- built-in songs. Melodies are traditional / public domain, written out here by ear for this app. ---- */
@@ -1032,7 +1035,7 @@ const now = () => performance.now() / 1000;
 const DEFAULTS = {
   range: '2oct', a4: 440, temp: 20, material: 'bronze', tuned: '1', sizeScale: 1, asym: 0.6, tuneErr: 1, seed: 1,
   hard: 0.5, aTh: 40, gain: 1.8, handW: 90, rel: 'ring', tapRing: false, autoStr: 1, flam: true,
-  venue: 'hall', listen: 'front', audDist: 'front', out: 'speaker', volume: 0.8, limiter: true, playRate: 'auto', glAuto: true, pcOct: 12, glLevel: 0, glSmooth: false,
+  venue: 'hall', listen: 'front', audDist: 'front', out: 'speaker', volume: 0.8, limiter: true, playRate: 'auto', glAuto: true, pcOct: 12, soloStaff: true, glLevel: 0, glSmooth: false,
   comp: false, compThr: -24, compRatio: 3, compAtk: 10, compRel: 250, compKnee: 6, compMakeup: 3, compExport: true,
   viewLock: false, theme: 'auto', fx: true,
   strokeGap: 0.25, retWin: 0.5, sensPreset: 'low', sensAll: 1.0, sensX: 1, sensY: 0.4, sensZ: 0.7, sensDz: 3.5, soloDamp: 'short', songSpeed: 1, autoLV: false,
@@ -2007,7 +2010,8 @@ const AX_Y = new THREE.Vector3(0, 1, 0), AX_Z = new THREE.Vector3(0, 0, 1);
 function frame() {
   requestAnimationFrame(frame);
   const t = now(), dt = Math.min(0.05, t - lastF); lastF = t;
-  if (MODE === 'solo') { soloFrame(t, dt); sendGains(t); meterCheck(t); renderer.render(solo.scene, solo.cam); return; }
+  if (MODE !== 'solo' && staffCv.style.display !== 'none') staffCv.style.display = 'none';
+  if (MODE === 'solo') { soloFrame(t, dt); drawStaff(dt); sendGains(t); meterCheck(t); renderer.render(solo.scene, solo.cam); return; }
   playerTick(t);
   returnReleased(t);
   autoEnd(t);
@@ -2136,7 +2140,7 @@ function vbellEnd(t) {
 function loadSong(data, title, sub, src) {
   stopPlayer();
   song.title = title; song.sub = sub || ''; song.src = src;
-  song.notes = data.notes;
+  song.notes = data.notes; song.spb = data.spb || 0;
   song.chans = HBM.channelsOf(data.notes, data.names, data.progs);
   const playable = song.chans.filter(c => !c.drum);
   song.selT = new Set(playable.map(c => c.ch));
@@ -2664,6 +2668,143 @@ function paintPcTags() {
   }
 }
 
+/* ---------- one-bell mode: a see-through staff that scrolls through the song's notes ----------
+   Spacing follows the real note lengths; the note to play sits on the gold line. Noteheads, stems, flags and dots
+   show the lengths (whole / half / quarter / eighth / sixteenth, dotted), with rests for the gaps. */
+const staffCv = document.getElementById('soStaff'), staffG = staffCv.getContext('2d');
+const staff = { pos: null, beat: 0.5, shift: 0, key: '' };
+const DIA = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+const stepOf = m => Math.floor(m / 12) * 7 + DIA[((m % 12) + 12) % 12];      // diatonic step (C4 = 35)
+function staffPrep() {
+  const G = solo.groups, key = G.length + ':' + (G[0] ? G[0].t : 0) + ':' + song.shift;
+  if (staff.key === key) return;
+  staff.key = key;
+  // the beat: the song's own when it has one, otherwise the typical gap between notes
+  let beat = song.spb;
+  if (!beat) { const iois = []; for (let i = 1; i < G.length; i++) { const d = G[i].t - G[i - 1].t; if (d > 0.04) iois.push(d); } iois.sort((a, b) => a - b); beat = iois.length ? iois[iois.length >> 1] : 0.5; }
+  staff.beat = beat;
+  // short notes get at least a notehead and a half of room: the 10th-percentile gap sets the minimum spacing
+  { const iois = []; for (let i = 1; i < G.length; i++) { const d = (G[i].t - G[i - 1].t) / beat; if (d > 0.05) iois.push(d); } iois.sort((a, b) => a - b); staff.minB = iois.length ? iois[Math.floor(iois.length * 0.1)] : 1; }
+  // octave sign: keep the melody around the middle of the treble staff
+  const all = G.flatMap(g => gNotes(g)).sort((a, b) => a - b), med = all.length ? all[all.length >> 1] : 71;
+  staff.shift = clamp(Math.round((71 - med) / 12), -2, 2);
+  staff.pos = null;
+}
+function staffVisible() { return MODE === 'solo' && S.soloStaff !== false && !solo.free && song.notes.length && solo.groups.length; }
+// note value from a length in beats: [kind, dotted]  kind: 4 whole, 2 half, 1 quarter, .5 eighth, .25 sixteenth
+function valueOf(b) {
+  const opts = [[4, 0], [3, 1], [2, 0], [1.5, 1], [1, 0], [0.75, 1], [0.5, 0], [0.375, 1], [0.25, 0]];
+  let best = opts[0], be = 1e9; for (const o of opts) { const e = Math.abs(Math.log(b / o[0])); if (e < be) { be = e; best = o; } }
+  return { kind: best[1] ? best[0] / 1.5 : best[0], dot: !!best[1] };
+}
+function drawStaff(dt) {
+  const vis = staffVisible();
+  staffCv.style.display = vis ? 'block' : 'none';
+  if (!vis) return;
+  staffPrep();
+  const dpr = Math.min(2, devicePixelRatio || 1), W = staffCv.clientWidth, H = staffCv.clientHeight;
+  if (staffCv.width !== Math.round(W * dpr) || staffCv.height !== Math.round(H * dpr)) { staffCv.width = Math.round(W * dpr); staffCv.height = Math.round(H * dpr); }
+  const g = staffG; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const G = solo.groups, gi = solo.gi, LG = clamp(H / 11.5, 9, 16), PB = Math.min(LG * 9, Math.max(LG * clamp(W / 130, 2.4, 4.6), LG * 2.7 / Math.max(0.1, staff.minB || 1))), x0 = W * (W < 600 ? 0.26 : 0.3);
+  const yB = H / 2 + 2 * LG, yOf = st => yB - (st - 30) * LG / 2;      // E4 (step 30) on the bottom line
+  // scroll: the current note glides onto the gold line
+  const target = gi >= 0 ? G[Math.min(gi, G.length - 1)].t : G[0].t - staff.beat;
+  if (staff.pos === null) staff.pos = target;
+  staff.pos += (target - staff.pos) * Math.min(1, dt * 10);
+  const xOf = t => x0 + (t - staff.pos) / staff.beat * PB;
+  // band + staff lines
+  const band = g.createLinearGradient(0, 0, 0, H); band.addColorStop(0, 'rgba(12,10,8,0)'); band.addColorStop(0.2, 'rgba(12,10,8,.42)'); band.addColorStop(0.8, 'rgba(12,10,8,.42)'); band.addColorStop(1, 'rgba(12,10,8,0)');
+  g.fillStyle = band; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(245,235,215,.78)'; g.lineWidth = 1.2;
+  for (let i = 0; i < 5; i++) { const y = Math.round(yB - i * LG) + 0.5; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  // gold play line
+  g.strokeStyle = 'rgba(255,215,94,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, yB - 6.5 * LG); g.lineTo(x0, yB + 2.5 * LG); g.stroke();
+  const ink = (i) => i === gi ? '#ffd75e' : i < gi ? 'rgba(240,228,205,.3)' : 'rgba(250,244,232,.92)';
+  // rests in the gaps
+  for (let i = 0; i < G.length; i++) {
+    const end = G[i].t + G[i].dur, nx = G[i + 1] ? G[i + 1].t : end, gap = (nx - end) / staff.beat;
+    if (gap < 0.4) continue;
+    const x = xOf(end + (nx - end) / 2); if (x < -40 || x > W + 40) continue;
+    drawRest(g, x, yB, LG, valueOf(gap).kind, i < gi ? 'rgba(240,228,205,.3)' : 'rgba(250,244,232,.8)');
+  }
+  for (let i = 0; i < G.length; i++) {
+    const q = G[i], x = xOf(q.t); if (x < -60) continue; if (x > W + 60) break;
+    const v = valueOf(q.dur / staff.beat), col = ink(i);
+    const ms = gNotes(q).map(m => m + 12 * staff.shift).sort((a, b) => a - b), sts = ms.map(stepOf);
+    g.fillStyle = col; g.strokeStyle = col;
+    if (i === gi) { g.save(); g.shadowColor = 'rgba(255,215,94,.9)'; g.shadowBlur = 14; }
+    // ledger lines
+    g.lineWidth = 1.2;
+    for (const st of sts) {
+      for (let l = 28; l >= st; l -= 2) { const y = yOf(l); g.beginPath(); g.moveTo(x - LG * 1.05, y); g.lineTo(x + LG * 1.05, y); g.stroke(); }
+      for (let l = 40; l <= st; l += 2) { const y = yOf(l); g.beginPath(); g.moveTo(x - LG * 1.05, y); g.lineTo(x + LG * 1.05, y); g.stroke(); }
+    }
+    // heads (a second a step apart sits on the other side of the stem)
+    const hollow = v.kind >= 2;
+    sts.forEach((st, k) => {
+      const dx = k > 0 && st - sts[k - 1] === 1 && !(sts[k - 1] === sts[k - 2] + 1) ? LG * 1.15 : 0, y = yOf(st);
+      g.beginPath(); g.ellipse(x + dx, y, LG * 0.62, LG * 0.44, -0.35, 0, Math.PI * 2);
+      if (hollow) { g.lineWidth = LG * 0.2; g.stroke(); } else g.fill();
+      if (HB.isSharp(ms[k])) { g.font = `${Math.round(LG * 1.5)}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('♯', x - LG * 1.5, y); }
+      if (v.dot) { g.beginPath(); g.arc(x + LG * 1.05 + dx, y - ((st & 1) ? 0 : LG / 2), LG * 0.16, 0, Math.PI * 2); g.fill(); }
+    });
+    // stem + flags
+    if (v.kind < 4) {
+      const mid = (sts[0] + sts[sts.length - 1]) / 2, up = mid < 34, sx = up ? x + LG * 0.56 : x - LG * 0.56;
+      const yA = up ? yOf(sts[0]) : yOf(sts[sts.length - 1]), yE = up ? yOf(sts[sts.length - 1]) - LG * 3.3 : yOf(sts[0]) + LG * 3.3;
+      g.lineWidth = Math.max(1.2, LG * 0.12); g.beginPath(); g.moveTo(sx, yA); g.lineTo(sx, yE); g.stroke();
+      const flags = v.kind <= 0.25 ? 2 : v.kind <= 0.5 ? 1 : 0;
+      for (let f = 0; f < flags; f++) {
+        const fy = yE + (up ? 1 : -1) * f * LG * 0.8, s = up ? 1 : -1;
+        g.beginPath(); g.moveTo(sx, fy); g.bezierCurveTo(sx + LG * 0.2, fy + s * LG * 1.0, sx + LG * 1.3, fy + s * LG * 1.2, sx + LG * 0.9, fy + s * LG * 2.4);
+        g.lineWidth = LG * 0.22; g.stroke();
+      }
+    }
+    if (i === gi) g.restore();
+  }
+  // clef + octave sign over a little backing so the passing notes don't run through them
+  g.fillStyle = 'rgba(12,10,8,.55)'; g.fillRect(0, yB - 6 * LG, LG * 3.4, 9 * LG);
+  drawClef(g, LG * 1.7, yB, LG);
+  if (staff.shift) {
+    const t = staff.shift === -1 ? '8va' : staff.shift === -2 ? '15ma' : staff.shift === 1 ? '8vb' : '15mb';
+    g.fillStyle = 'rgba(250,244,232,.85)'; g.font = `italic 600 ${Math.round(LG * 1.05)}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(t, LG * 1.7, staff.shift < 0 ? yB - 7.3 * LG + LG * 1.2 : yB + 3.6 * LG - LG * 0.6);
+  }
+}
+function drawRest(g, x, yB, LG, kind, col) {
+  g.fillStyle = col; g.strokeStyle = col;
+  if (kind >= 4) g.fillRect(x - LG * 0.6, yB - 3 * LG, LG * 1.2, LG * 0.5);           // hangs from the 4th line
+  else if (kind >= 2) g.fillRect(x - LG * 0.6, yB - 2 * LG - LG * 0.5, LG * 1.2, LG * 0.5);   // sits on the middle line
+  else if (kind >= 1) {                                                              // quarter: a zigzag
+    g.lineWidth = LG * 0.28; g.lineJoin = 'round'; g.beginPath();
+    g.moveTo(x - LG * 0.3, yB - 3.4 * LG); g.lineTo(x + LG * 0.35, yB - 2.6 * LG); g.lineTo(x - LG * 0.25, yB - 1.9 * LG); g.lineTo(x + LG * 0.35, yB - 1.2 * LG);
+    g.quadraticCurveTo(x - LG * 0.6, yB - 1.4 * LG, x - LG * 0.05, yB - 0.6 * LG); g.stroke();
+  } else {                                                                           // eighth / sixteenth
+    const n = kind <= 0.25 ? 2 : 1;
+    g.lineWidth = LG * 0.16; g.beginPath(); g.moveTo(x + LG * 0.45, yB - 2.6 * LG); g.lineTo(x - LG * 0.1, yB - (n === 2 ? 0.2 : 1) * LG); g.stroke();
+    for (let k = 0; k < n; k++) { const y = yB - 2.6 * LG + k * LG; g.beginPath(); g.arc(x - LG * 0.25, y + LG * 0.1, LG * 0.24, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(x - LG * 0.25, y + LG * 0.3); g.quadraticCurveTo(x + LG * 0.1, y + LG * 0.35, x + LG * 0.45 - k * LG * 0.2, y); g.stroke(); }
+  }
+}
+// a drawn treble clef (no music font needed): the spiral wraps the G line
+function drawClef(g, x, yB, LG) {
+  const yG = yB - LG, P = (u, v) => [x + u * LG, yG - v * LG];      // staff units, up = +, G line = 0
+  const C = (a, b, c) => g.bezierCurveTo(...P(...a), ...P(...b), ...P(...c));
+  g.strokeStyle = 'rgba(250,244,232,.95)'; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.lineWidth = LG * 0.17;
+  g.beginPath(); g.moveTo(...P(0.15, 0.45));
+  C([-0.2, 0.55], [-0.45, 0.3], [-0.42, 0.0]);
+  C([-0.4, -0.5], [-0.1, -0.82], [0.3, -0.82]);
+  C([0.72, -0.82], [0.98, -0.42], [0.95, 0.1]);
+  C([0.92, 0.8], [0.4, 1.25], [0.0, 1.6]);
+  C([-0.4, 1.95], [-0.62, 2.3], [-0.55, 2.75]);
+  C([-0.48, 3.5], [0.05, 4.3], [0.35, 4.35]);
+  C([0.62, 4.4], [0.6, 3.5], [0.3, 3.05]);
+  g.lineTo(...P(-0.05, -1.9));
+  C([-0.08, -2.45], [-0.5, -2.45], [-0.55, -1.95]);
+  g.stroke();
+  g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(...P(-0.42, -1.85), LG * 0.27, 0, Math.PI * 2); g.fill();
+}
+
 
 /* ---------- transpose (octave / key) without losing your place ---------- */
 function xposeLabel() {
@@ -2680,7 +2821,7 @@ function transpose(d) {
 }
 function buildGroups(sel) {
   const ns = selectedNotes(sel).map(n => ({ ...n, m: foldNote(n.n) })), groups = [];
-  for (const n of ns) { const g = groups[groups.length - 1]; if (g && n.t - g.t < 0.035) { g.src.push(n.n); if (!g.ms.includes(n.m)) g.ms.push(n.m); g.v = Math.max(g.v, n.v); } else groups.push({ t: n.t, ms: [n.m], src: [n.n], v: n.v }); }
+  for (const n of ns) { const g = groups[groups.length - 1]; if (g && n.t - g.t < 0.035) { g.src.push(n.n); if (!g.ms.includes(n.m)) g.ms.push(n.m); g.v = Math.max(g.v, n.v); } else groups.push({ t: n.t, ms: [n.m], src: [n.n], v: n.v, dur: n.dur }); if (groups.length) { const g = groups[groups.length - 1]; g.dur = Math.max(g.dur || 0, n.dur || 0); } }
   for (const g of groups) g.mt = [...new Set(g.src.map(trueNote))];
   return groups;
 }
@@ -2873,7 +3014,7 @@ $('#cmpBar').addEventListener('click', e => {
 function cmpToData() {
   const spb = 60 / cmp.bpm, notes = []; let b = 0;
   for (const s of cmp.steps) { for (const m of s.ms) notes.push({ t: b * spb, dur: s.len * spb, n: m, v: 100, ch: 0 }); b += s.len; }
-  return { notes, names: { 0: 'メロディ' }, progs: {} };
+  return { notes, names: { 0: 'メロディ' }, progs: {}, spb };
 }
 function cmpPlay() {
   if (!cmp.steps.some(s => s.ms.length)) { flashToast('まだ音がありません'); return; }
@@ -3158,6 +3299,7 @@ const UI = [
     { k: 'tapRing', t: 'check', label: 'タップだけで鳴らす（自動ストローク）' },
     { k: 'autoStr', t: 'seg', label: '自動ストローク・キーボードの強さ', opts: [[0, '弱'], [1, 'ふつう'], [2, '強']] }]},
   { sec: '1本ベルモード（スマホを振る）', id: 'solo', items: [
+    { k: 'soloStaff', t: 'check', label: '曲のとき、流れる五線譜を表示する' },
     { k: 'soloDamp', t: 'select', label: '次の音へ進むとき、前の音を', desc: 'センサーの感度は1本モードの「📳 センサー設定」ボタンから（弱・中・強、軸ごとの調整）。', opts: [['short', '軽く押さえる（0.35 秒で減衰）'], ['stop', 'すぐ止める'], ['lv', '止めない（重ねて響かせる）']] }]},
   { sec: '見た目', id: 'look', items: [
     { k: 'theme', t: 'select', label: 'テーマ（持ち手の色・飾り・エフェクト）', opts: [['auto', '季節に合わせる（自動）'], ...Object.entries(THEMES).map(([k, v]) => [k, v.name])], theme: true },
