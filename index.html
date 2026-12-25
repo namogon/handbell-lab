@@ -211,6 +211,10 @@ body.solo #quick{display:none}
 
 #sensPop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,92%);max-height:86%;overflow:auto;z-index:22;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 #sensPop.open{display:block}
+#sensPop .spAdvBtn{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;margin:12px 0 6px;padding:14px 10px;border-radius:12px;border:1px solid var(--gold);background:rgba(231,194,122,.12);color:var(--ink);font:600 17px inherit;font-family:inherit;cursor:pointer}
+#sensPop .spAdvBtn small{font-size:11.5px;font-weight:400;color:var(--dim)}
+#sensPop .spAdvBtn.on{background:rgba(231,194,122,.24)}
+#spAdvBody[hidden]{display:none}
 .spHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.spHead b{color:var(--gold);letter-spacing:.06em}
 #spPre button{font-size:15px;padding:9px 0}
 .spMeter{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;margin:10px 0 2px;font-size:11.5px;color:var(--dim)}
@@ -2418,12 +2422,15 @@ async function enableSensor() {
 }
 function syncSensorBtn() { const b = $('#soSensor'); b.classList.toggle('on', solo.sensor.got); b.textContent = solo.sensor.got ? '📳 センサー設定' : '📳 センサーを使う'; }
 /* sensor panel */
+let spAdv = false;         // the detailed sliders are folded away until asked for
 function renderSensPop() {
   const sl = (k, label, min, max, step, fmt, desc) => `<div class="ctl"><div class="lab">${label}<b id="sv_${k}">${fmt(S[k])}</b></div><input type="range" data-sk="${k}" min="${min}" max="${max}" step="${step}" value="${S[k]}">${desc ? `<div class="desc">${desc}</div>` : ''}</div>`;
   const x = v => '×' + (+v).toFixed(2);
   $('#sensPop').innerHTML = `<div class="spHead"><b>センサーの感度</b><button class="tb" id="spClose">閉じる</button></div>
     <div class="seg" id="spPre">${Object.entries(SENS_PRESETS).map(([k, p]) => `<button data-p="${k}" class="${S.sensPreset === k ? 'on' : ''}">${p.name}</button>`).join('')}</div>
     <div class="spMeter"><span>左右</span><i><b id="spm0"></b></i><span>上下</span><i><b id="spm1"></b></i><span>前後</span><i><b id="spm2"></b></i></div>
+    <button class="spAdvBtn${spAdv ? ' on' : ''}" id="spAdv">⚙ 詳細設定<small>${spAdv ? '閉じる ▲' : '軸ごとの感度・しきい値・振りの判定時間 ▼'}</small></button>
+    <div id="spAdvBody"${spAdv ? '' : ' hidden'}>
     ${sl('sensAll', '全体の感度', 0.3, 3, 0.05, x)}
     ${sl('sensX', '左右（画面の横方向）', 0, 2, 0.05, x)}
     ${sl('sensZ', '前後（画面に向かって奥・手前）', 0, 2, 0.05, x)}
@@ -2431,6 +2438,7 @@ function renderSensPop() {
     ${sl('sensDz', 'しきい値（これより小さい揺れは無視）', 0, 8, 0.1, v => (+v).toFixed(1) + ' m/s²', '手の震えや歩く揺れで鳴ってしまうときは上げてください。')}
     ${sl('strokeGap', '同じ振りと見なす時間', 0.05, 0.4, 0.01, v => (+v).toFixed(2) + ' s', '1回の振りで音が2つ進んでしまうときは長くしてください。')}
     ${sl('retWin', '振り戻しと見なす時間', 0, 0.8, 0.01, v => (+v).toFixed(2) + ' s', '振ったあと逆向きに戻したときの打撃は、この時間内なら同じ振りの続きとして次の音へ進めません。左右交互に1音ずつ鳴らしたいときは短く。')}
+    </div>
     <div class="row"><button class="btn" id="spToggle">${solo.sensor.on ? 'センサーを止める' : 'センサーを使う'}</button></div>`;
 }
 function openSensPop() { renderSensPop(); $('#sensPop').classList.add('open'); }
@@ -2441,6 +2449,7 @@ $('#soSensor').onclick = () => {
 };
 $('#sensPop').addEventListener('click', e => {
   if (e.target.id === 'spClose') { $('#sensPop').classList.remove('open'); return; }
+  if (e.target.closest('#spAdv')) { spAdv = !spAdv; renderSensPop(); if (spAdv) $('#spAdv').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
   if (e.target.id === 'spToggle') {
     if (solo.sensor.on) { removeEventListener('devicemotion', onMotion); solo.sensor.on = false; solo.sensor.got = false; flashToast('センサーを止めました（画面のベルを指で振れます）'); }
     else enableSensor();
