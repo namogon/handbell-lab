@@ -2757,6 +2757,14 @@ const _sp = new THREE.Vector3(), soloPlane = new THREE.Plane(new THREE.Vector3(0
 function soloPlanePoint(q) { ndc.set(q.x / VW * 2 - 1, -(q.y / VH) * 2 + 1); ray.setFromCamera(ndc, solo.cam); return ray.ray.intersectPlane(soloPlane, _sp) ? _sp.clone() : new THREE.Vector3(); }
 function soloPointer(kind, e, q) {
   if (!solo.ready) return;
+  const P_ = solo.ptrs || (solo.ptrs = new Set());
+  if (kind === 'down') {
+    P_.add(e.pointerId);
+    if (P_.size >= 2 || (e.pointerType === 'mouse' && e.button === 2)) { if (!solo.holdTouch) { solo.holdTouch = true; syncHold(); } }
+  } else if (kind === 'up') {
+    P_.delete(e.pointerId);
+    if (solo.holdTouch && (P_.size === 0 || (e.pointerType === 'mouse' && e.button === 2))) { solo.holdTouch = false; P_.clear(); syncHold(); }
+  }
   // a portrait screen is narrow: sideways finger travel is scaled up so the screen's width counts like a 16:10 screen's (up to 4×)
   // so a swing across a phone held upright moves the bell as much as one across a wide screen. The bell is drawn under the finger.
   if (kind === 'down') {
@@ -2879,7 +2887,7 @@ $('#soFree').onclick = () => { solo.free = !solo.free; soloHud(); };
   el.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId);
     const q = pt(e); drag = { id: e.pointerId, x0: q.x, y0: q.y, l: parseFloat(el.style.left), t: parseFloat(el.style.top), moved: false };
-    solo.hold = true; solo.holdArm = false; el.classList.add('on'); holdLabel();
+    solo.holdBtn = true; syncHold();
   });
   el.addEventListener('pointermove', e => {
     if (!drag || drag.id !== e.pointerId) return;
@@ -2888,11 +2896,17 @@ $('#soFree').onclick = () => { solo.free = !solo.free; soloHud(); };
     drag.moved = true;
     S.holdPos = { x: clamp((drag.l + dx) / VW, 0, 1), y: clamp((drag.t + dy) / VH, 0, 1) }; place();
   });
-  const up = e => { if (!drag || drag.id !== e.pointerId) return; if (drag.moved) saveLast(); drag = null; solo.hold = false; solo.holdArm = false; el.classList.remove('on'); holdLabel(); };
+  const up = e => { if (!drag || drag.id !== e.pointerId) return; if (drag.moved) saveLast(); drag = null; solo.holdBtn = false; syncHold(); };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-  addEventListener('keydown', e => { if (e.key === 'Shift' && MODE === 'solo' && !e.repeat) { solo.hold = true; solo.holdArm = false; el.classList.add('on'); holdLabel(); } });
-  addEventListener('keyup', e => { if (e.key === 'Shift') { solo.hold = false; solo.holdArm = false; el.classList.remove('on'); holdLabel(); } });
+  addEventListener('keydown', e => { if (e.key === 'Shift' && MODE === 'solo' && !e.repeat) { solo.holdBtn = true; syncHold(); } });
+  addEventListener('keyup', e => { if (e.key === 'Shift') { solo.holdBtn = false; syncHold(); } });
 })();
+// "hold" comes from the round button / Shift, or from the screen: a second finger down (until every finger is off),
+// or the right mouse button (until it is let go). While held, strokes ring the note you are on instead of moving on.
+function syncHold() {
+  solo.hold = !!(solo.holdBtn || solo.holdTouch); solo.holdArm = false;
+  $('#soHold').classList.toggle('on', solo.hold); holdLabel();
+}
 // tap / drag on the progress bar to jump anywhere in the song (the next stroke plays that note)
 function seekSolo(e) {
   const f = clamp(e.offsetX / $('#soSeek').offsetWidth, 0, 1), n = solo.groups.length;
@@ -4014,7 +4028,7 @@ const UI = [
     <p><b>マルチタップ</b>：指の数だけ同時にベルを持てます（画面が数えられるタッチの数まで）。持っている指ごとに区画の色が変わります。</p>
     <p><b>曲</b>：下の「♪ 曲」から季節の曲や MIDI ファイルを選びます。▶ で自動演奏。自動演奏しないときは次に鳴らすベルの区画が光るので、タップ（またはドラッグして振る）すると先へ進みます。下の oct・♭♯ でオクターブとキーを変えられます。</p>
     <p><b>ベルの種類</b>：左上の「🔔 ベル」から素材をアイコンで選べます。</p>
-    <p><b>シングル</b>：スマホをハンドベルの持ち手に見立てて振ります。振るたびに次の音へ進みます。丸い「伸ばす」ボタンを押している間は次の音へ進まず、振るたびに今の音を振りの強さどおりに鳴らします（長い音符で押します）（ボタンはドラッグで好きな場所へ。PC は Shift）。PC ではキーボードで音を選べます：下の段 Z〜/ と上の段 Q〜] が白鍵（C キー＝C4、E キー＝C5。↑↓ でオクターブを上げ下げ）、その上の段が黒鍵。音が変わるだけなので、振るかスペースで鳴らします。曲を選んでおくと、振るたびに次の音符へ進みます。センサーが使えない環境では画面のベルを指で振ります。</p>
+    <p><b>シングル</b>：スマホをハンドベルの持ち手に見立てて振ります。振るたびに次の音へ進みます。丸い「伸ばす」ボタンを押している間は次の音へ進まず、振るたびに今の音を振りの強さどおりに鳴らします（長い音符で押します）。センサーなしで指で振るときは、2本指でさわっている間（指を全部離すまで）も同じです。PC では右ボタンでドラッグしている間が同じ扱いです（ボタンはドラッグで好きな場所へ。PC は Shift）。PC ではキーボードで音を選べます：下の段 Z〜/ と上の段 Q〜] が白鍵（C キー＝C4、E キー＝C5。↑↓ でオクターブを上げ下げ）、その上の段が黒鍵。音が変わるだけなので、振るかスペースで鳴らします。曲を選んでおくと、振るたびに次の音符へ進みます。センサーが使えない環境では画面のベルを指で振ります。</p>
     <p><b>PC</b>：クリックで区画を押してドラッグするとベルを持ち上げます（タッチでは指の数だけ同時に持てます）。キーボード <kbd>Z S X D C V G B H N J M ,</kbd> と <kbd>Q 2 W 3 E R 5 T 6 Y 7 U I</kbd> で自動ストローク、<kbd>[</kbd> <kbd>]</kbd> でオクターブ移動、<kbd>Space</kbd> ですべて押さえる（シングルモードでは1回振る）。ホイールで拡大縮小。</p>
     <p>ベルの寸法・重さ・クラッパーの寸法と高次の部分音は、このシミュレーターでの推定です。</p></div>` }
 ];
