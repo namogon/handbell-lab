@@ -2761,10 +2761,6 @@ function soloPointer(kind, e, q) {
   if (e.pointerType === 'mouse') {
     const hm = !!(e.buttons & 2) && kind !== 'up' || (kind === 'up' && !!(e.buttons & 2));
     if (hm !== !!solo.holdMouse) { solo.holdMouse = hm; syncHold(); }
-  } else {
-    const P_ = solo.ptrs || (solo.ptrs = new Set());
-    if (kind === 'down') { P_.add(e.pointerId); if (P_.size >= 2 && !solo.holdTouch) { solo.holdTouch = true; syncHold(); } }
-    else if (kind === 'up') { P_.delete(e.pointerId); if (solo.holdTouch && P_.size < 2) { solo.holdTouch = false; syncHold(); } }   // down to one finger: the hold ends
   }
   // a portrait screen is narrow: sideways finger travel is scaled up so the screen's width counts like a 16:10 screen's (up to 4×)
   // so a swing across a phone held upright moves the bell as much as one across a wide screen. The bell is drawn under the finger.
@@ -2784,7 +2780,10 @@ function soloStep(t) {
   if (solo.sensor.got) return;
   const cfg = soloCfg();
   if (!soloT || t - soloT > 0.1) soloT = t - 0.016;
-  while (soloT < t) { HB.stepHeld(solo.st, DT, cfg, soloHit); soloT += DT; }
+  // once the finger is off, the bell glides back to the middle on its own: that return must not ring
+  // (a hit right at the moment of letting go still counts)
+  const hitCb = (v, w) => { if (!solo.touch && now() - (solo.relT || 0) > 0.12) return; soloHit(v, w); };
+  while (soloT < t) { HB.stepHeld(solo.st, DT, cfg, hitCb); soloT += DT; }
   const mv = Math.hypot(solo.st.Ax, solo.st.Ay) / S.gain;
   solo.ml = (solo.ml || 0) + (mv - (solo.ml || 0)) * 0.3;
   solo.minMotion = Math.min(solo.minMotion, solo.ml);
@@ -2908,6 +2907,13 @@ function syncHold() {
   solo.hold = !!(solo.holdBtn || solo.holdTouch || solo.holdMouse); solo.holdArm = false;
   $('#soHold').classList.toggle('on', solo.hold); holdLabel();
 }
+// two fingers on the screen = hold; back to one finger = released. The browser's own finger count (touches) is used,
+// so a finger that lands on a button or slides off the screen is counted too.
+for (const ev of ['touchstart', 'touchend', 'touchcancel']) addEventListener(ev, e => {
+  if (MODE !== 'solo') { if (solo.holdTouch) { solo.holdTouch = false; syncHold(); } return; }
+  const on = e.touches.length >= 2;
+  if (on !== !!solo.holdTouch) { solo.holdTouch = on; syncHold(); }
+}, { passive: true });
 // tap / drag on the progress bar to jump anywhere in the song (the next stroke plays that note)
 function seekSolo(e) {
   const f = clamp(e.offsetX / $('#soSeek').offsetWidth, 0, 1), n = solo.groups.length;
