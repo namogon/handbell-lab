@@ -234,6 +234,7 @@ body.solo #quick{display:none}
 #spAdvBody[hidden]{display:none}
 #tut{display:none;z-index:60;align-items:center;justify-content:center;background:rgba(8,6,4,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 #tut.open{display:flex}
+#sClose{height:46px;padding:0 18px;font-size:16px;font-weight:700;border-color:var(--gold2)}
 #tools .zb{width:34px;padding:0;font-size:18px;font-weight:700}
 #bDamp{display:none!important}
 #stage.compact #bComp,#stage.compact #bPanel,#stage.compact #tl #bLock{font-size:0;width:40px;padding:0}
@@ -2291,7 +2292,7 @@ function loadSong(data, title, sub, src) {
   solo.free = false;
   soloSongReset(); guideReset();
   renderSongs(); updateBar();
-  const h3 = document.querySelector('#songUI h3'); if (h3 && $('#songs').classList.contains('open')) h3.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  if ($('#songs').classList.contains('open')) $('#songUI').scrollTo({ top: 0, behavior: 'smooth' });     // the choice is at the top
   flashToast(`♪ ${title}`);
 }
 function unloadSong() {
@@ -2346,14 +2347,20 @@ function renderSongs() {
   const tabs = [['all', 'すべて'], ...Object.entries(HBM.SEASONS)];
   const list = HBM.SONGS.filter(s => seasonTab === 'all' || s.season === seasonTab);
   const cur = song.title;
-  let h = `<div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${seasonTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
-  h += `<div class="slist">${list.map(s => `<button data-song="${s.id}" class="${cur === s.title ? 'on' : ''}"><b>${s.title}</b><small>${s.sub}</small><i>${HBM.SEASONS[s.season]}</i></button>`).join('') || '<div class="note">この季節の曲はまだ入っていません。MIDIファイルを開いて追加できます。</div>'}</div>`;
-  h += `<div class="row"><button class="btn" data-act="midi">MIDI・曲ファイルを開く…</button><button class="btn" data-act="compose">✎ 曲入力</button><input type="file" id="midiFile" accept=".mid,.midi,.rmi,.json,audio/midi,audio/x-midi,application/json" hidden></div>`;
+  let h = '';
+  // the chosen song and "which way to play" come first, at the top of the drawer
   if (song.notes.length) {
     h += `<h3>${esc(song.title)}</h3><div class="note">${esc(song.sub)}${song.src === 'midi' ? '' : '（旋律はこのアプリ用に書き起こしたもの）'}</div>`;
     h += `<div class="playPick"><div class="ppQ">どちらで演奏しますか？</div>
       <button class="ppBtn${player.on ? ' on' : ''}" data-act="playT"><span class="ppI">${player.on ? '■' : '▶'}</span><span class="ppT"><b>${player.on ? '自動演奏を止める' : 'マルチで自動演奏'}</b><small>台に並んだベルが曲どおりに鳴ります（指で一緒に鳴らすこともできます）</small></span></button>
-      <button class="ppBtn" data-act="playS"><span class="ppI">🔔</span><span class="ppT"><b>シングルで振って演奏</b><small>スマホを1本のベルにして、振るたびに次の音へ進みます</small></span></button></div>`;
+      <button class="ppBtn" data-act="playS"><span class="ppI">🔔</span><span class="ppT"><b>シングルで振って演奏</b><small>スマホを1本のベルにして、振るたびに次の音へ進みます</small></span></button></div>
+      <div class="lab" style="margin:12px 0 4px">ほかの曲を選ぶ</div>`;
+  }
+  h += `<div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${seasonTab === k ? 'on' : ''}">${n}</button>`).join('')}</div>`;
+  h += `<div class="slist">${list.map(s => `<button data-song="${s.id}" class="${cur === s.title ? 'on' : ''}"><b>${s.title}</b><small>${s.sub}</small><i>${HBM.SEASONS[s.season]}</i></button>`).join('') || '<div class="note">この季節の曲はまだ入っていません。MIDIファイルを開いて追加できます。</div>'}</div>`;
+  h += `<div class="row"><button class="btn" data-act="midi">MIDI・曲ファイルを開く…</button><button class="btn" data-act="compose">✎ 曲入力</button><input type="file" id="midiFile" accept=".mid,.midi,.rmi,.json,audio/midi,audio/x-midi,application/json" hidden></div>`;
+  if (song.notes.length) {
+    h += `<div class="lab" style="margin:14px 0 4px">「${esc(song.title)}」の設定</div>`;
     h += `<table class="chans"><tr><th>ch</th><th>内容</th><th>音域</th><th>自動演奏</th><th>シングル・ガイド</th></tr>${song.chans.map(c => `<tr><td>${c.ch + 1}</td><td>${c.drum ? 'ドラム（鳴らせません）' : esc(c.name || ('チャンネル ' + (c.ch + 1)))}<small> ${c.count}音</small></td><td>${HB.noteName(c.lo)}–${HB.noteName(c.hi)}</td>` +
       `<td><input type="checkbox" data-ct="${c.ch}"${song.selT.has(c.ch) ? ' checked' : ''}${c.drum ? ' disabled' : ''}></td><td><input type="checkbox" data-cs="${c.ch}"${song.selS.has(c.ch) ? ' checked' : ''}${c.drum ? ' disabled' : ''}></td></tr>`).join('')}</table>`;
     const [m0, m1] = bellRange();
@@ -2483,8 +2490,7 @@ function soloHit(v, wall, phys) {
   const gap = t - solo.lastHitT; solo.lastHitT = t;
   if (solo.free || !song.notes.length || !solo.groups.length) { strikeSolo([solo.pitch], v); $('#soNote').textContent = HB.noteName(solo.pitch); return; }
   solo.minMotion = Infinity;
-  // the hold button works on the NEXT note: the first stroke after pressing it moves on as usual,
-  // then while it stays pressed every stroke keeps ringing that note (a long note)
+  // the hold button keeps the note you are on: while it is pressed every stroke rings that note again (a long note)
   if (solo.gi >= 0 && !solo.done && solo.hold && !solo.holdArm) {
     solo.shakeT = t; strikeSolo(gNotes(solo.groups[solo.gi]), v); soloHud(); return;
   }
@@ -2755,7 +2761,7 @@ function soloPointer(kind, e, q) {
   // so a swing across a phone held upright moves the bell as much as one across a wide screen. The bell is drawn under the finger.
   if (kind === 'down') {
     if (solo.touch) return; const P = soloPlanePoint(q);
-    solo.kx = clamp(1.6 / Math.max(0.2, camera.aspect), 1, 4);      // = a 16:10 screen's width
+    solo.kx = clamp(2.6 / Math.max(0.2, camera.aspect), 1, 7);      // a tall phone: up to ~5.5× (finger travel is short)
     solo.touch = { id: e.pointerId, px: P.x, ox: solo.st.Tx / S.gain - P.x * solo.kx, oy: solo.st.Ty / S.gain - P.y };
   }
   else if (!solo.touch || solo.touch.id !== e.pointerId) return;
@@ -2764,7 +2770,7 @@ function soloPointer(kind, e, q) {
 }
 let soloT = 0;
 // a phone is swung more gently than a real bell: the one-bell mode uses a softer clapper spring
-function soloCfg() { return { ...pcfg(), aTh: S.aTh * 0.62 }; }
+function soloCfg() { return { ...pcfg(), aTh: S.aTh * 0.62 * (!solo.sensor.got && camera.aspect < 1 ? 0.55 : 1) }; }   // finger swings on a tall screen ring a little more easily
 function soloStep(t) {
   if (solo.sensor.got) return;
   const cfg = soloCfg();
@@ -2873,7 +2879,7 @@ $('#soFree').onclick = () => { solo.free = !solo.free; soloHud(); };
   el.addEventListener('pointerdown', e => {
     e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId);
     const q = pt(e); drag = { id: e.pointerId, x0: q.x, y0: q.y, l: parseFloat(el.style.left), t: parseFloat(el.style.top), moved: false };
-    solo.hold = true; solo.holdArm = true; el.classList.add('on'); holdLabel();
+    solo.hold = true; solo.holdArm = false; el.classList.add('on'); holdLabel();
   });
   el.addEventListener('pointermove', e => {
     if (!drag || drag.id !== e.pointerId) return;
@@ -2884,7 +2890,7 @@ $('#soFree').onclick = () => { solo.free = !solo.free; soloHud(); };
   });
   const up = e => { if (!drag || drag.id !== e.pointerId) return; if (drag.moved) saveLast(); drag = null; solo.hold = false; solo.holdArm = false; el.classList.remove('on'); holdLabel(); };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-  addEventListener('keydown', e => { if (e.key === 'Shift' && MODE === 'solo' && !e.repeat) { solo.hold = true; solo.holdArm = true; el.classList.add('on'); holdLabel(); } });
+  addEventListener('keydown', e => { if (e.key === 'Shift' && MODE === 'solo' && !e.repeat) { solo.hold = true; solo.holdArm = false; el.classList.add('on'); holdLabel(); } });
   addEventListener('keyup', e => { if (e.key === 'Shift') { solo.hold = false; solo.holdArm = false; el.classList.remove('on'); holdLabel(); } });
 })();
 // tap / drag on the progress bar to jump anywhere in the song (the next stroke plays that note)
@@ -4008,7 +4014,7 @@ const UI = [
     <p><b>マルチタップ</b>：指の数だけ同時にベルを持てます（画面が数えられるタッチの数まで）。持っている指ごとに区画の色が変わります。</p>
     <p><b>曲</b>：下の「♪ 曲」から季節の曲や MIDI ファイルを選びます。▶ で自動演奏。自動演奏しないときは次に鳴らすベルの区画が光るので、タップ（またはドラッグして振る）すると先へ進みます。下の oct・♭♯ でオクターブとキーを変えられます。</p>
     <p><b>ベルの種類</b>：左上の「🔔 ベル」から素材をアイコンで選べます。</p>
-    <p><b>シングル</b>：スマホをハンドベルの持ち手に見立てて振ります。振るたびに次の音へ進みます。丸い「伸ばす」ボタンを押しながら振ると、まず次の音へ進み、押している間はその音のまま振るたびに振りの強さどおりに鳴らします（長い音符の前で押しておきます）（ボタンはドラッグで好きな場所へ。PC は Shift）。PC ではキーボードで音を選べます：下の段 Z〜/ と上の段 Q〜] が白鍵（C キー＝C4、E キー＝C5。↑↓ でオクターブを上げ下げ）、その上の段が黒鍵。音が変わるだけなので、振るかスペースで鳴らします。曲を選んでおくと、振るたびに次の音符へ進みます。センサーが使えない環境では画面のベルを指で振ります。</p>
+    <p><b>シングル</b>：スマホをハンドベルの持ち手に見立てて振ります。振るたびに次の音へ進みます。丸い「伸ばす」ボタンを押している間は次の音へ進まず、振るたびに今の音を振りの強さどおりに鳴らします（長い音符で押します）（ボタンはドラッグで好きな場所へ。PC は Shift）。PC ではキーボードで音を選べます：下の段 Z〜/ と上の段 Q〜] が白鍵（C キー＝C4、E キー＝C5。↑↓ でオクターブを上げ下げ）、その上の段が黒鍵。音が変わるだけなので、振るかスペースで鳴らします。曲を選んでおくと、振るたびに次の音符へ進みます。センサーが使えない環境では画面のベルを指で振ります。</p>
     <p><b>PC</b>：クリックで区画を押してドラッグするとベルを持ち上げます（タッチでは指の数だけ同時に持てます）。キーボード <kbd>Z S X D C V G B H N J M ,</kbd> と <kbd>Q 2 W 3 E R 5 T 6 Y 7 U I</kbd> で自動ストローク、<kbd>[</kbd> <kbd>]</kbd> でオクターブ移動、<kbd>Space</kbd> ですべて押さえる（シングルモードでは1回振る）。ホイールで拡大縮小。</p>
     <p>ベルの寸法・重さ・クラッパーの寸法と高次の部分音は、このシミュレーターでの推定です。</p></div>` }
 ];
