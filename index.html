@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#14110d">
 <title>HANDBELL LAB — ハイレゾハンドベルシミュレーター</title>
-<meta name="claude:search" content="ハンドベルを3Dで持ち上げて振って鳴らすシミュレーター。台に並んだベルを左手・右手の指でドラッグして持ち上げ、手首を返すように振るとクラッパーが内側を打って鳴る。固有モードの物理計算で音を作り、会場の響きや聴く位置を変えられ、演奏を録音してハイレゾのWAV/FLACで書き出せる。">
+<meta name="claude:search" content="ハンドベルを3Dで持ち上げて振って鳴らすシミュレーター。台に並んだベルを何本もの指でドラッグして持ち上げ、手首を返すように振るとクラッパーが内側を打って鳴る。固有モードの物理計算で音を作り、会場の響きや聴く位置を変えられ、演奏を録音してハイレゾのWAV/FLACで書き出せる。">
 <style>
 :root{--bot:0px;--bg:#14110d;--panel:rgba(24,20,15,.94);--line:rgba(232,196,120,.18);--gold:#e7c27a;--gold2:#b8893e;--ink:#efe6d6;--dim:#a99c86;--l:#6fd3e8;--r:#f2a65a;
   --font:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
@@ -138,7 +138,14 @@ body.solo #hands,body.solo #hint,body.solo #bFit,body.solo #qPlayer,body.solo #q
 body.solo #readout .line.extra{display:none}
 
 
-#tl{left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto;z-index:6}
+#tl{left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));display:flex;gap:6px;pointer-events:auto;z-index:6;align-items:center}
+#tl #bMode{margin-left:4px}#tl #bMode button{height:34px;padding:0 11px;font-size:12.5px}
+#stage.compact #tl #bBell{font-size:0;width:40px;padding:0}#stage.compact #tl #bBell::before{content:'🔔';font-size:16px}
+#stage.compact #tl #bVenue{font-size:0;width:40px;padding:0}#stage.compact #tl #bVenue::before{content:'🏛';font-size:16px}
+body.solo #stage.port #bDamp,body.solo #stage.port #bComp{display:none}
+body.solo #stage.port #tl #qComp{font-size:0;width:38px;padding:0!important}body.solo #stage.port #tl #qComp::before{content:'🎚';font-size:16px}
+body.solo #stage.port #tl #bMode{margin-left:2px}body.solo #stage.port #tl #bMode button{padding:0 6px;font-size:11px}
+body.solo #stage.port #bPanel{font-size:0;width:42px;padding:0}body.solo #stage.port #bPanel::before{content:'⚙';font-size:17px}
 #bLock{position:static}
 #bBell,#bVenue{height:34px;font-size:12.5px}
 #bellPick{position:absolute;left:calc(8px + env(safe-area-inset-left));top:calc(50px + env(safe-area-inset-top));z-index:15;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:none;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);max-width:min(560px,92%)}
@@ -149,11 +156,20 @@ body.solo #readout .line.extra{display:none}
 #venuePick button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;border-radius:10px;border:1px solid var(--line);background:#1d1913;color:var(--ink);cursor:pointer;font:inherit;min-width:76px}
 #venuePick button.on{border-color:var(--gold);background:rgba(231,194,122,.18)}
 #venuePick button span{font-size:12px;white-space:nowrap}#venuePick button small{font-size:10px;color:var(--dim)}
+.rpGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rpGrid button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 6px 5px;border-radius:10px;border:1px solid var(--line);background:#1d1913;color:var(--ink);cursor:pointer;font:inherit;min-width:0}
+.rpGrid button.on{border-color:var(--gold);background:rgba(231,194,122,.18)}
+.rpGrid b{font-size:14px}.rpGrid small{font-size:10.5px;color:var(--dim);white-space:nowrap}
+.rbRow{display:flex;align-items:flex-end;justify-content:center;height:40px;gap:1px}
+.rbI svg{width:calc(22px * var(--s));height:calc(22px * var(--s));display:block}
+#bellPick{max-height:calc(100% - 70px);overflow-y:auto}
 .bpTitle{font-size:12px;color:var(--gold);margin:0 0 6px 4px;letter-spacing:.08em}
 .bpGrid{display:flex;flex-wrap:wrap;gap:6px}
 .bpGrid button{display:flex;flex-direction:column;align-items:center;gap:2px;width:72px;padding:6px 2px;border:1px solid var(--line);border-radius:10px;background:#1d1913;cursor:pointer;font-size:11px}
 .bpGrid button.on{border-color:var(--gold);background:rgba(231,194,122,.18);color:var(--gold)}
-#xpose button{height:38px;padding:0 8px;font-size:12.5px;white-space:nowrap}
+#xpose button{height:38px;padding:0 9px;font-size:13px;white-space:nowrap;font-family:var(--mono)}
+#xpose .xKey{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 9px;font-size:10px;color:var(--dim);letter-spacing:.06em;border-right:1px solid var(--line);min-width:42px;line-height:1.05}
+#xpose .xKey b{font:700 15px var(--mono);color:var(--gold);letter-spacing:0}
 #bar .qg button,#bar .tb{white-space:nowrap}
 #bSong{max-width:130px}
 #stage.narrow .chip button{display:none}
@@ -216,6 +232,33 @@ body.solo #quick{display:none}
 #sensPop .spAdvBtn small{font-size:11.5px;font-weight:400;color:var(--dim)}
 #sensPop .spAdvBtn.on{background:rgba(231,194,122,.24)}
 #spAdvBody[hidden]{display:none}
+#tut{display:none;z-index:60;align-items:center;justify-content:center;background:rgba(8,6,4,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#tut.open{display:flex}
+.stTutBtn{border:1px solid var(--gold2);background:rgba(231,194,122,.1);color:var(--gold);border-radius:999px;padding:7px 16px;font:inherit;font-size:13px;cursor:pointer}
+.tutCard{width:min(440px,94%);max-height:96%;display:flex;flex-direction:column;gap:8px;background:#17130e;border:1px solid var(--gold2);border-radius:16px;padding:12px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.tutHead{display:flex;align-items:center;justify-content:space-between}.tutHead b{color:var(--gold);font-size:16px}
+.tutTabs{display:flex;gap:5px;flex-wrap:wrap}.tutTabs button{flex:1 1 auto;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#221d16;color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.tutTabs button.on{border-color:var(--gold);background:rgba(231,194,122,.22)}
+.tutView{background:radial-gradient(#2a2118,#120e0a);border-radius:12px;border:1px solid #3a3024;aspect-ratio:6/5;min-height:0;flex:0 1 auto;overflow:hidden}
+.tutView svg{width:100%;height:100%;display:block;font-family:inherit}
+.tutProg{height:3px;background:#2a241c;border-radius:2px;overflow:hidden}.tutProg i{display:block;height:100%;background:var(--gold);width:0}
+.tutCap{min-height:42px;font-size:14px;line-height:1.5;color:var(--ink);text-align:center}
+.tutCtl{display:flex;justify-content:center;gap:10px}.tutCtl .tb{width:56px}
+#stage.compact .tutView{aspect-ratio:auto;height:52vh}#stage.compact .tutCap{min-height:0;font-size:13px}
+.playPick{display:flex;flex-direction:column;gap:8px;margin:10px 0 14px}
+.playPick .ppQ{font-size:12.5px;color:var(--gold);letter-spacing:.04em}
+.ppBtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--gold);background:rgba(231,194,122,.12);color:var(--ink);font:inherit;cursor:pointer}
+.ppBtn:active{background:rgba(231,194,122,.3)}.ppBtn.on{background:rgba(231,194,122,.3)}
+.ppBtn .ppI{font-size:24px;width:30px;text-align:center;flex:none;color:var(--gold)}
+.ppBtn .ppT{display:flex;flex-direction:column;gap:3px}.ppBtn b{font-size:16px}.ppBtn small{font-size:11.5px;color:var(--dim);line-height:1.35}
+#soSensor{display:inline-flex;align-items:center;gap:7px;touch-action:none}
+#soSensor .sw{position:relative;width:34px;height:18px;border-radius:9px;background:#3a3226;border:1px solid #5a4d38;flex:none;transition:background .15s}
+#soSensor .sw i{position:absolute;top:1px;left:1px;width:14px;height:14px;border-radius:50%;background:#bfb29a;transition:left .15s,background .15s}
+#soSensor.on .sw{background:#7a6230;border-color:var(--gold)}#soSensor.on .sw i{left:17px;background:#ffd75e}
+#soSensor.drag .sw{outline:2px solid rgba(255,215,94,.5)}
+#spGest button{line-height:1.25;padding:7px 6px;font-size:12.5px}#spGest small{font-size:10.5px;color:var(--dim)}
+#sensPop .spPush{position:relative}#sensPop .spPush u{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#ffd75e;text-decoration:none}
+#sensPop #spm3.hit,#sensPop #spm4.hit{background:#ffd75e!important}
 .spHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.spHead b{color:var(--gold);letter-spacing:.06em}
 #spPre button{font-size:15px;padding:9px 0}
 .spMeter{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;margin:10px 0 2px;font-size:11.5px;color:var(--dim)}
@@ -228,17 +271,18 @@ body.solo #quick{display:none}
 #stage.compact #cmpBar{gap:4px}
 #stage.compact #cmpRange{display:none}
 #stage.compact #cmpSeq{min-height:34px}
-#stage.compact #cmpSeq button{height:34px;padding:2px 7px}
+#stage.compact #cmpSeq button{height:44px;padding:2px 6px}
 #stage.compact .cmpRow .tb,#stage.compact #cmpLens button{padding-top:4px;padding-bottom:4px}
 .cmpRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 #cmpTitle{flex:1 1 160px;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:#1d1913;color:var(--ink);font:inherit;font-size:16px}
 .cmpBpm{display:flex;align-items:center;gap:4px;color:var(--dim);font-size:13px}
 .cmpBpm input{width:64px;padding:7px;border-radius:8px;border:1px solid var(--line);background:#1d1913;color:var(--ink);font:inherit;font-size:16px}
-#cmpLens{margin:0}#cmpLens button{padding:7px 9px;font-size:13px;white-space:nowrap}#cmpLens small{display:none}
+#cmpLens{margin:0}#cmpLens button{padding:3px 8px;font-size:13px;white-space:nowrap;color:var(--ink);line-height:0}#cmpLens button svg{display:block}#cmpLens small{display:none}
 #cmpChord.on{color:var(--gold);border-color:var(--gold2);background:rgba(231,194,122,.18)}
 #cmpSeq{display:flex;gap:5px;padding:4px 2px;min-height:54px;max-height:30vh;flex:1 1 auto;align-content:flex-start;flex-wrap:wrap;overflow-y:auto}
-#cmpSeq button{flex:none;border:1px solid var(--line);background:#221d16;border-radius:8px;padding:4px 8px;display:flex;flex-direction:column;align-items:center;cursor:pointer;height:46px}
-#cmpSeq button b{font-family:var(--mono);font-size:13px}#cmpSeq button i{font-style:normal;font-size:12px;color:var(--dim)}
+#cmpSeq button{flex:none;border:1px solid var(--line);background:#221d16;border-radius:8px;padding:3px 7px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;height:50px;color:var(--ink)}
+#cmpSeq button b{font-family:var(--mono);font-size:12.5px;line-height:1}#cmpSeq button i{font-style:normal;color:#e9dcc0;display:block;line-height:0;margin-bottom:1px}
+#cmpSeq button.pl{border-color:#ffd75e;background:rgba(255,215,94,.4);box-shadow:0 0 10px rgba(255,215,94,.6)}
 #cmpSeq button.on{border-color:var(--gold);background:rgba(231,194,122,.22)}#cmpSeq button.rest b{color:var(--dim)}
 #cmpRange{margin:2px 0}
 #cmpKeys{display:flex;overflow-x:auto;overflow-y:hidden;height:clamp(110px,24vh,170px);flex:0 1 auto;min-height:78px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -255,12 +299,32 @@ body.solo #quick{display:none}
 #cmpKeys button{flex:none;border:1px solid #3a3024;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:12px;touch-action:pan-x}
 #cmpKeys .wk{width:40px;height:100%;background:#6f675a;color:#2a2219;border-radius:0 0 7px 7px}
 #cmpKeys .wk.in{background:#fbf3e3;color:#3a2e1c;box-shadow:inset 0 -4px 0 #e7c27a}
+#cmpKeys .wk.alt{background:#5f584c}#cmpKeys .wk.in.alt{background:#e4d9c4}
 #cmpKeys .bk{width:26px;height:62%;background:#141210;margin:0 -13px;position:relative;z-index:1;border-radius:0 0 5px 5px;opacity:.65}
 #cmpKeys .bk.in{background:#2a241c;opacity:1;box-shadow:inset 0 -3px 0 #b8893e}
 #cmpKeys button.hit{background:#e7c27a !important}
 #cmpKeys sub{font-size:9px}
 #toast{position:absolute;left:50%;top:calc(54px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(20,17,13,.9);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:12.5px;z-index:30;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.show{opacity:1}
+
+/* one-bell mode: the menus live at the top, out of reach of a hand that is swinging the phone */
+body.solo #soBtns{top:calc(54px + env(safe-area-inset-top));bottom:auto}
+body.solo #bar{top:calc(98px + env(safe-area-inset-top));bottom:auto}
+body.solo #soSeek{top:calc(140px + env(safe-area-inset-top))}
+body.solo #soNext{bottom:calc(14px + env(safe-area-inset-bottom) + var(--bot))}
+body.solo #soKeys{bottom:calc(44px + env(safe-area-inset-bottom) + var(--bot))}
+body.solo #stage:not(.port) #soSeek{top:calc(8px + env(safe-area-inset-top))}
+body.solo #stage:not(.port) #soBtns{top:calc(58px + env(safe-area-inset-top))}
+body.solo #stage:not(.port) #bar{top:calc(102px + env(safe-area-inset-top))}
+body.solo #stage.port #soBtns{top:calc(52px + env(safe-area-inset-top));bottom:auto;flex-wrap:nowrap;gap:4px}
+body.solo #stage.port #soBtns .tb{padding-left:9px;padding-right:9px;font-size:12.5px}
+#soBtns .sm{display:none}body.solo #stage.port #soBtns .lg{display:none}body.solo #stage.port #soBtns .sm{display:inline}
+body.solo #stage.port #bar{top:calc(94px + env(safe-area-inset-top));bottom:auto}
+body.solo #stage.port #soSeek{top:calc(136px + env(safe-area-inset-top))}
+body.solo #stage.port #soNote{top:calc(184px + env(safe-area-inset-top))}
+body.solo #stage.port #soShake{top:calc(246px + env(safe-area-inset-top))}
+body.solo #stage.port #soNext{top:calc(270px + env(safe-area-inset-top));bottom:auto}
+body.solo #stage.port #soKeys{bottom:calc(20px + env(safe-area-inset-bottom) + var(--bot))}
 </style>
 </head>
 <body>
@@ -268,7 +332,7 @@ body.solo #quick{display:none}
 <canvas id="gl"></canvas>
 <canvas id="wave"></canvas>
 
-<div id="tl" class="hud"><button class="tb" id="bLock" title="視点を固定">視点固定</button><button class="tb" id="qComp" title="コンプレッサー">コンプ</button><button class="tb" id="bBell" title="ベルの種類">🔔 ベルの種類</button><button class="tb" id="bVenue" title="会場の種類">🏛 会場</button></div>
+<div id="tl" class="hud"><button class="tb" id="bLock" title="視点を固定">視点固定</button><button class="tb" id="qComp" title="コンプレッサー">コンプ</button><button class="tb" id="bBell" title="ベルの種類">🔔 ベルの種類</button><button class="tb" id="bVenue" title="会場の種類">🏛 会場</button><div class="qg" id="bMode"><button data-m="table">マルチ</button><button data-m="solo">シングル</button></div></div>
 <div id="bellPick"></div>
 <div id="venuePick" class="pick"></div>
 <div id="guide" class="hud" style="display:none"><span id="gCount"></span><b id="gNow"></b><span id="gAfter"></span><button class="tb" id="gRestart" title="最初から">↺ 最初から</button><button class="tb" id="gOff" title="ガイドを消す">✕</button></div>
@@ -284,7 +348,7 @@ body.solo #quick{display:none}
 <div id="tools" class="hud">
   <button class="tb" id="bDamp" title="すべて押さえる（スペース）">止める</button>
   <button class="tb" id="bComp" title="曲入力">✎ 曲入力</button><span id="recT" hidden></span>
-  <button class="tb" id="bFit" title="全体を見る">全体</button>
+  <button class="tb" id="bFit" title="台全体が入るようにズーム">ズーム</button>
   <button class="tb" id="bFull" title="全画面">⛶</button>
   <button class="tb" id="bPanel" title="設定">◀ 設定</button>
 </div>
@@ -293,18 +357,17 @@ body.solo #quick{display:none}
   <div class="qg"><button id="qPlayer">演奏者側</button><button id="qHall">会場側</button></div>
   <div class="qg"><button id="qSpk">スピーカー</button><button id="qBin">バイノーラル</button></div>
 </div>
-<div id="hands" class="hud">
+<div id="hands" class="hud" style="display:none">
   <div class="chip L" id="chipL"><div class="who"><i></i>左手 <b id="hL">—</b></div><button data-h="L" data-a="damp">押さえる</button><button data-h="L" data-a="down">置く</button></div>
   <div class="chip R" id="chipR"><div class="who"><i></i>右手 <b id="hR">—</b></div><button data-h="R" data-a="damp">押さえる</button><button data-h="R" data-a="down">置く</button></div>
 </div>
-<div id="hint" class="hud">台の区画を押したまま少しドラッグ＝持ち上げる ／ すばやく振って止める・揺らす＝鳴る<br>左半分＝左手・右半分＝右手 ／ 指を離す＝元の場所へ ／ 下の「♪ 曲」で自動演奏</div>
+<div id="hint" class="hud">台の区画を押したまま少しドラッグ＝持ち上げる ／ すばやく振って止める・揺らす＝鳴る<br>指の数だけ同時に持てる ／ 指を離す＝元の場所へ ／ 下の「♪ 曲」で自動演奏</div>
 <div id="toast"></div>
 
 <div id="bar" class="hud">
-  <div class="qg" id="bMode"><button data-m="table">テーブル</button><button data-m="solo">1本</button></div>
   <button class="tb" id="bSong">♪ 曲</button>
   <button class="tb" id="bPlay">▶</button>
-  <div class="qg" id="xpose" style="display:none"><button data-x="oDn">8va−</button><button data-x="kDn">♭</button><span id="xLab"></span><button data-x="kUp">♯</button><button data-x="oUp">8va＋</button></div>
+  <div class="qg" id="xpose" style="display:none"><span id="xLab" class="xKey">Key<b>0</b></span><button data-x="oDn" title="1オクターブ下げる">▽</button><button data-x="kDn" title="半音下げる">−1</button><button data-x="reset" title="元に戻す（ベルの音域に合わせた高さ）">±0</button><button data-x="kUp" title="半音上げる">+1</button><button data-x="oUp" title="1オクターブ上げる">△</button></div>
   <div id="barTrack"><i id="barProg"></i></div>
 </div>
 <div id="soloHud" class="hud">
@@ -313,7 +376,7 @@ body.solo #quick{display:none}
   <div id="soShake">伸ばし中</div>
   <div id="soNext"></div>
   <canvas id="soStaff"></canvas>
-  <div class="row" id="soBtns"><button class="tb" id="soSensor">📳 センサーを使う</button><button class="tb" id="soSong">♪ 曲</button><button class="tb" id="soRestart">最初から</button><button class="tb" id="soFree">🎹 鍵盤で鳴らす</button></div>
+  <div class="row" id="soBtns"><button class="tb" id="soSensor">📳 センサーを使う</button><button class="tb" id="soSong"><span class="lg">♪ 曲演奏</span><span class="sm">♪ 曲演奏</span></button><button class="tb" id="soRestart"><span class="lg">最初から</span><span class="sm">↺ 最初</span></button><button class="tb" id="soFree">🎹 鍵盤で鳴らす</button><button class="tb" id="soEnd"><span class="lg">■ 演奏終了</span><span class="sm">■ 終了</span></button></div>
   <div id="soKeys"></div>
   <button id="soHold" style="display:none" title="押してから振ると次の音へ進み、押している間はその音を伸ばす（ドラッグで移動・PC は Shift キー）"><b>🔒</b><span>伸ばす</span><small class="kHint">SHIFT</small></button>
 </div>
@@ -323,7 +386,7 @@ body.solo #quick{display:none}
     <div class="cmpRow"><input id="cmpTitle" placeholder="曲名"><label class="cmpBpm">♩=<input id="cmpBpm" type="number" min="30" max="240" inputmode="numeric"></label><span id="cmpInfo" class="note"></span><button class="tb" data-c="close">閉じる</button></div>
     <div class="cmpRow"><div class="seg" id="cmpLens"></div><button class="tb" data-c="rest">休符</button><button class="tb" id="cmpChord" data-c="chord">和音</button><button class="tb" data-c="undo">⌫ 消す</button><button class="tb" data-c="clear">全部消す</button></div>
     <div id="cmpSeq"></div>
-    <div class="cmpRow"><button class="btn primary" data-c="play">▶ この曲で演奏する</button><button class="btn" data-c="save">保存…</button><button class="btn" data-c="open">開く…</button><button class="btn" data-c="fromSong">いまの曲を読み込む</button><input type="file" id="cmpFile" accept=".json,application/json" hidden></div>
+    <div class="cmpRow"><button class="btn" id="cmpListen" data-c="listen">♪ 試聴</button><button class="btn primary" data-c="play">▶ この曲で演奏する</button><button class="btn" data-c="save">保存…</button><button class="btn" data-c="open">開く…</button><button class="btn" data-c="fromSong">いまの曲を読み込む</button><input type="file" id="cmpFile" accept=".json,application/json" hidden></div>
   </div>
   <div class="note" id="cmpRange"></div>
   <div id="cmpKeys"></div>
@@ -338,14 +401,23 @@ body.solo #quick{display:none}
   <div class="scroll" id="ui"></div>
 </aside>
 
+<div class="overlay" id="tut"><div class="tutCard">
+  <div class="tutHead"><b>使い方</b><button class="tb" id="tutClose">閉じる ✕</button></div>
+  <div class="tutTabs" id="tutTabs"></div>
+  <div class="tutView"><svg id="tutSvg" viewBox="0 0 360 300" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div class="tutProg"><i id="tutBar"></i></div>
+  <div class="tutCap" id="tutCap"></div>
+  <div class="tutCtl"><button class="tb" id="tutPrev">⏮</button><button class="tb" id="tutPlay">❚❚</button><button class="tb" id="tutNext">⏭</button></div>
+</div></div>
 <div class="overlay" id="start">
   <h2>HANDBELL LAB</h2>
   <p>ハイレゾハンドベルシミュレーター</p>
   <div class="stChoices">
-    <button class="stc" id="stSolo"><b>🔔 シングルベルで演奏する</b><small>スマホを1本のベルに見立てて振る。振るたびに曲の次の音へ</small></button>
-    <button class="stc" id="stTable"><b>🎹 マルチタップで曲を演奏する</b><small>台に並んだベルを両手でタップ・ドラッグ。曲を選ぶと次の音が光ります</small></button>
+    <button class="stc" id="stSolo"><b>🔔 シングルベルで演奏する</b><small>スマホを1本のベルに見立てて演奏。前へ押し出すたびに曲の次の音へ</small></button>
+    <button class="stc" id="stTable"><b>🎹 マルチタップで演奏する</b><small>台に並んだベルを指でタップ・ドラッグ。曲を選ぶと次の音が光ります</small></button>
     <button class="stc" id="stSet"><b>⚙ 詳細設定</b><small>ベルの素材・会場・聴く位置・音切れ対策など</small></button>
   </div>
+  <button class="stTutBtn" id="stTut">▶ 使い方を見る（動画）</button>
   <label class="chk stFull"><input type="checkbox" id="stFull">全画面にする</label>
 </div>
 </div>
@@ -997,9 +1069,10 @@ const SONGS = [
     mel: 'G4:1 E4:1 E4:2 F4:1 D4:1 D4:2 C4:1 D4:1 E4:1 F4:1 G4:1 G4:1 G4:2 G4:1 E4:1 E4:1 E4:1 F4:1 D4:1 D4:1 D4:1 C4:1 E4:1 G4:1 G4:1 E4:1 E4:1 E4:2 ' +
          'D4:1 D4:1 D4:1 D4:1 D4:1 E4:1 F4:2 E4:1 E4:1 E4:1 E4:1 E4:1 F4:1 G4:2 G4:1 E4:1 E4:2 F4:1 D4:1 D4:2 C4:1 E4:1 G4:1 G4:1 C4:4',
     chd: 'C:4 G7:4 C:4 C:4 C:4 G7:4 C:4 C:4 G7:4 G7:4 C:4 C:4 C:4 G7:4 C:2 G7:2 C:4' },
-  { id: 'greensleeves', season: 'autumn', title: 'グリーンスリーブス', sub: 'イングランド民謡', bpm: 120,
-    mel: 'A4:1 C5:2 D5:1 E5:1.5 F5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:2 A4:1 A4:1.5 G#4:.5 A4:1 B4:2 G#4:1 E4:2 A4:1 C5:2 D5:1 E5:1.5 F5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:1.5 B4:.5 A4:1 G#4:1.5 F#4:.5 G#4:1 A4:3',
-    chd: 'R:1 Am:3 C:3 G:3 Em:3 Am:3 F:3 E:6 Am:3 C:3 G:3 Em:3 Am:3 E:3 Am:3' },
+  { id: 'greensleeves', season: 'autumn', title: 'グリーンスリーブス', sub: 'イングランド民謡（歌とリフレイン）', bpm: 120,
+    mel: 'A4:1 C5:2 D5:1 E5:1.5 F5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:2 A4:1 A4:1.5 G#4:.5 A4:1 B4:2 G#4:1 E4:2 A4:1 C5:2 D5:1 E5:1.5 F5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:1.5 B4:.5 A4:1 G#4:1.5 F#4:.5 G#4:1 A4:3 ' +
+         'G5:3 G5:1.5 F#5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:2 A4:1 A4:1.5 G#4:.5 A4:1 B4:2 G#4:1 E4:3 G5:3 G5:1.5 F#5:.5 E5:1 D5:2 B4:1 G4:1.5 A4:.5 B4:1 C5:1.5 B4:.5 A4:1 G#4:1.5 F#4:.5 G#4:1 A4:3 A4:3',
+    chd: 'R:1 Am:3 C:3 G:3 Em:3 Am:3 F:3 E:6 Am:3 C:3 G:3 Em:3 Am:3 E:3 Am:3 C:3 C:3 G:3 Em:3 Am:3 F:3 E:6 C:3 C:3 G:3 Em:3 Am:3 E:3 Am:6' },
   { id: 'kirakira', season: 'any', title: 'きらきら星', sub: 'フランス民謡', bpm: 100,
     mel: 'C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2 G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 G4:1 G4:1 F4:1 F4:1 E4:1 E4:1 D4:2 C4:1 C4:1 G4:1 G4:1 A4:1 A4:1 G4:2 F4:1 F4:1 E4:1 E4:1 D4:1 D4:1 C4:2',
     chd: 'C:2 C:2 F:2 C:2 F:2 C:2 G7:2 C:2 C:2 F:2 C:2 G:2 C:2 F:2 C:2 G:2 C:2 C:2 F:2 C:2 F:2 C:2 G7:2 C:2' },
@@ -1011,9 +1084,31 @@ const SONGS = [
     mel: 'F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2 D5:2 C#5:2 B4:2 A4:2 G4:2 F#4:2 G4:2 E4:2 ' +
          'D4:1 F#4:1 A4:1 G4:1 F#4:1 D4:1 F#4:1 E4:1 D4:1 B3:1 D4:1 A4:1 G4:1 B4:1 A4:1 G4:1 F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2',
     chd: 'D:2 A:2 Bm:2 F#m:2 G:2 D:2 G:2 A:2 D:2 A:2 Bm:2 F#m:2 G:2 D:2 G:2 A:2 D:2 A:2 Bm:2 F#m:2 G:2 D:2 G:2 A:2 D:2 A:2 Bm:2 F#m:2 G:2 D:2 G:2 A:2' },
-  { id: 'elise', season: 'any', title: 'エリーゼのために', sub: 'ベートーヴェン（冒頭）', bpm: 66,
-    mel: 'E5:.25 D#5:.25 E5:.25 D#5:.25 E5:.25 B4:.25 D5:.25 C5:.25 A4:.75 C4:.25 E4:.25 A4:.25 B4:.75 E4:.25 G#4:.25 B4:.25 C5:.75 E4:.25 ' +
-         'E5:.25 D#5:.25 E5:.25 D#5:.25 E5:.25 B4:.25 D5:.25 C5:.25 A4:.75 C4:.25 E4:.25 A4:.25 B4:.75 E4:.25 C5:.25 B4:.25 A4:1.5' }
+  { id: 'elise', season: 'any', title: 'エリーゼのために', sub: 'ベートーヴェン（主題・中間の句・主題）', bpm: 66,
+    mel: 'E5:.25 D#5:.25 E5:.25 D#5:.25 E5:.25 B4:.25 D5:.25 C5:.25 A4:.75 C4:.25 E4:.25 A4:.25 B4:.75 E4:.25 G#4:.25 B4:.25 C5:.75 E4:.25 E5:.25 D#5:.25 E5:.25 D#5:.25 E5:.25 B4:.25 D5:.25 C5:.25 A4:.75 C4:.25 E4:.25 A4:.25 B4:.75 E4:.25 C5:.25 B4:.25 A4:.75 ' +
+         'E5:.25 D#5:.25 E5:.25 D#5:.25 E5:.25 B4:.25 D5:.25 C5:.25 A4:.75 C4:.25 E4:.25 A4:.25 B4:.75 E4:.25 G#4:.25 B4:.25 C5:.75 E4:.25 E5:.25 D#5:.25 E5:.25 D#5:.25 E5:.25 B4:.25 D5:.25 C5:.25 A4:.75 C4:.25 E4:.25 A4:.25 B4:.75 E4:.25 C5:.25 B4:.25 A4:.5 B4:.25 C5:.25 D5:.25 E5:.75 G4:.25 F5:.25 E5:.25 D5:.75 F4:.25 E5:.25 D5:.25 C5:.75 E4:.25 D5:.25 C5:.25 B4:.5 E4:.25 E5:.25 R:.25 E5:.25 E6:.25 R:.25 D#5:.25 E5:.25 R:.25 D#5:.25 E5:.25 D#5:.25 ' +
+         'E5:.25 D#5:.25 E5:.25 D#5:.25 E5:.25 B4:.25 D5:.25 C5:.25 A4:.75 C4:.25 E4:.25 A4:.25 B4:.75 E4:.25 G#4:.25 B4:.25 C5:.75 E4:.25 E5:.25 D#5:.25 E5:.25 D#5:.25 E5:.25 B4:.25 D5:.25 C5:.25 A4:.75 C4:.25 E4:.25 A4:.25 B4:.75 E4:.25 C5:.25 B4:.25 A4:1.5' },
+  { id: 'turkish', season: 'any', title: 'トルコ行進曲', sub: 'ピアノソナタ第11番より（モーツァルト 1783）', bpm: 116,
+    mel: 'B4:.25 A4:.25 G#4:.25 A4:.25 C5:1 D5:.25 C5:.25 B4:.25 C5:.25 E5:1 F5:.25 E5:.25 D#5:.25 E5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 C6:1 A5:.5 C6:.5 ' +
+         'B5:.5 A5:.5 G#5:.5 A5:.5 B5:.5 A5:.5 G#5:.5 A5:.5 B5:.5 A5:.5 G#5:.5 F#5:.5 E5:1 ' +
+         'B4:.25 A4:.25 G#4:.25 A4:.25 C5:1 D5:.25 C5:.25 B4:.25 C5:.25 E5:1 F5:.25 E5:.25 D#5:.25 E5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 C6:1 A5:.5 B5:.5 ' +
+         'C6:.5 B5:.5 A5:.5 G#5:.5 A5:.5 E5:.5 F5:.5 D5:.5 C5:1 B4:.5 A4:.25 B4:.25 A4:1 ' +
+         'C5:.25 D5:.25 E5:.5 E5:.5 F5:.25 E5:.25 D5:.25 C5:.25 B4:1 A4:.25 B4:.25 C5:.5 C5:.5 D5:.25 C5:.25 B4:.25 A4:.25 G#4:1 ' +
+         'C5:.25 D5:.25 E5:.5 E5:.5 F5:.25 E5:.25 D5:.25 C5:.25 B4:1 A4:.25 B4:.25 C5:.5 B4:.5 A4:.5 G#4:.5 A4:1 R:.5 ' +
+         'B4:.25 A4:.25 G#4:.25 A4:.25 C5:1 D5:.25 C5:.25 B4:.25 C5:.25 E5:1 F5:.25 E5:.25 D#5:.25 E5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 B5:.25 A5:.25 G#5:.25 A5:.25 C6:1 A5:.5 B5:.5 ' +
+         'C6:.5 B5:.5 A5:.5 G#5:.5 A5:.5 E5:.5 F5:.5 D5:.5 C5:1 B4:.5 A4:.25 B4:.25 A4:2' },
+  { id: 'birthday', season: 'any', title: 'ハッピーバースデー', sub: 'Happy Birthday to You（ヒル姉妹 1893）', bpm: 100,
+    mel: 'G4:.75 G4:.25 A4:1 G4:1 C5:1 B4:2 G4:.75 G4:.25 A4:1 G4:1 D5:1 C5:2 G4:.75 G4:.25 G5:1 E5:1 C5:1 B4:1 A4:1 F5:.75 F5:.25 E5:1 C5:1 D5:1 C5:3',
+    chd: 'R:1 C:3 G7:3 G7:3 C:3 C:3 F:3 C:2 G7:1 C:3' },
+  { id: 'oshogatsu', season: 'newyear', title: 'お正月', sub: 'もういくつねると（滝廉太郎 1901）', bpm: 96,
+    mel: 'F4:.5 G4:.5 F4:.5 G4:.5 A4:.5 C5:.5 A4:1 G4:.5 G4:.5 F4:.5 G4:.5 A4:2 F4:.5 F4:.5 D4:.5 D4:.5 C4:.5 C4:.5 C4:1 F4:.5 F4:.5 G4:.5 G4:.5 A4:2 ' +
+         'F4:.5 F4:.5 G4:.5 A4:.5 A4:.5 A4:.5 A4:1 G4:.5 G4:.5 A4:.5 A4:.5 C5:2 F4:.5 G4:.5 F4:.5 G4:.5 A4:.5 C5:.5 A4:.5 A4:.5 G4:.5 G4:.5 A4:.5 G4:.5 F4:2',
+    chd: 'F:4 C:2 F:2 Bb:2 F:2 Bb:2 F:2 F:2 F:2 C:2 F:2 F:4 C7:2 F:2' },
+  { id: 'hinamatsuri', season: 'spring', title: 'うれしいひなまつり', sub: 'あかりをつけましょ（河村光陽 1936）', bpm: 92,
+    mel: 'E4:.5 E4:.5 E4:.5 D4:.5 E4:.5 E4:.5 A4:.5 F4:.5 E4:.5 E4:.5 F4:.5 F4:.5 E4:2 C4:.5 C4:.5 C4:.5 B3:.5 C4:.5 C4:.5 E4:.5 C4:.5 B3:.5 B3:.5 C4:.5 B3:.5 A3:2 ' +
+         'A4:1 A4:.5 B4:.5 A4:1 F4:.5 E4:.5 C4:.5 C4:.5 E4:.5 E4:.5 A4:.5 F4:.5 E4:1 C4:1 B3:.5 A3:.5 C4:.5 B3:.5 E4:.5 A4:.5 F4:.5 E4:.5 C4:.5 B3:.5 A3:2' },
+  { id: 'tanabata', season: 'summer', title: 'たなばたさま', sub: 'ささのは さらさら（下総皖一 1941）', bpm: 92,
+    mel: 'C4:.5 C4:.5 F4:.5 G4:.5 A4:1 A4:.5 A4:.5 A4:1 A4:.5 C5:.5 C5:.5 A4:.5 F4:.5 A4:.5 G4:1 A4:1 A4:.5 A4:.5 C5:1 A4:1 G4:1 F4:.5 F4:.5 D4:1 F4:.5 D4:.5 C4:.5 F4:.5 G4:.5 A4:.5 F4:2' }
 ];
 const SEASONS = { winter: '冬・クリスマス', newyear: '年の瀬・お正月', spring: '春', summer: '夏', autumn: '秋', any: 'いつでも' };
 return { parseMIDI, channelsOf, songNotes, parseMel, parseChd, SONGS, SEASONS };
@@ -1035,14 +1130,14 @@ const now = () => performance.now() / 1000;
 const DEFAULTS = {
   range: '2oct', a4: 440, temp: 20, material: 'bronze', tuned: '1', sizeScale: 1, asym: 0.6, tuneErr: 1, seed: 1,
   hard: 0.5, aTh: 40, gain: 1.8, handW: 90, rel: 'ring', tapRing: false, autoStr: 1, flam: true,
-  venue: 'hall', listen: 'front', audDist: 'front', out: 'speaker', volume: 0.8, limiter: true, playRate: 'auto', glAuto: true, pcOct: 12, soloStaff: true, glLevel: 0, glSmooth: false,
+  venue: 'hall', listen: 'front', audDist: 'front', out: 'speaker', volume: 0.8, limiter: true, playRate: 'auto', glAuto: true, pcOct: 12, soloStaff: 'auto', balance: '1', soloGesture: 'push', pushTh: 9, rotTh: 220, glLevel: 0, glSmooth: false,
   comp: false, compThr: -24, compRatio: 3, compAtk: 10, compRel: 250, compKnee: 6, compMakeup: 3, compExport: true,
   viewLock: false, theme: 'auto', fx: true,
   strokeGap: 0.25, retWin: 0.5, sensPreset: 'low', sensAll: 1.0, sensX: 1, sensY: 0.4, sensZ: 0.7, sensDz: 3.5, soloDamp: 'short', songSpeed: 1, autoLV: false,
   buffer: matchMedia('(pointer:coarse)').matches ? 'balanced' : 'interactive',
   fmt: 'flac', outRate: 96000, normalize: true
 };
-const RANGES = { '1oct': [72, 84], '2oct': [72, 96], '3oct': [60, 96], '5oct': [48, 108] };
+const RANGES = { '1oct': [72, 84], 'lo2': [48, 72], 'mid2': [60, 84], '2oct': [72, 96], '3oct': [60, 96], '5oct': [48, 108] };
 const LISTEN = {
   player: { name: '奏者の位置', dist: 0.5, dry: 1.0, wet: 0.55 },
   front:  { name: '客席 前列 3 m', dist: 3, dry: 0.95, wet: 1.0 },
@@ -1063,6 +1158,7 @@ const BUILTIN = {
 };
 let S = Object.assign({}, DEFAULTS);
 try { Object.assign(S, JSON.parse(localStorage.getItem('hblab.last') || '{}')); } catch (e) {}
+if (S.soloStaff === true) S.soloStaff = 'auto'; else if (S.soloStaff === false) S.soloStaff = 'off';
 if (!S.sensMig) { S.sensPreset = 'low'; S.sensMig = 1; }   // the sensor starts at "弱" (one-time switch for earlier saves)
 const saveLast = () => { try { localStorage.setItem('hblab.last', JSON.stringify(S)); } catch (e) {} };
 const pcfg = () => ({ hard: S.hard, aTh: S.aTh, handW: S.handW, wristFollow: 0.25, softStart: 0.35, wristW: 50, clapZ: 0.3 });
@@ -1368,10 +1464,10 @@ function makeDeco(md, th) {
 /* ---------- state ---------- */
 let bells = [];
 let tableSpan = [0, 1];
-const hands = {
-  L: { k: 'L', side: -1, name: '左', col: '#6fd3e8', bell: null, pid: null },
-  R: { k: 'R', side: 1, name: '右', col: '#f2a65a', bell: null, pid: null }
-};
+// one "hand" per finger: as many bells as the screen can track touches (10 here); colours tell them apart
+const HAND_COLS = ['#f2a65a', '#6fd3e8', '#9be27a', '#e88ad0', '#f3d56b', '#8fa8ff', '#ff8a7a', '#7ae0c3', '#c7a0ff', '#ffc9a0'];
+const hands = {};
+HAND_COLS.forEach((col, i) => { hands['H' + i] = { k: 'H' + i, side: 1, name: '', col, bell: null, pid: null }; });
 for (const h of Object.values(hands)) {
   h.marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: handTex(h.name, h.col), depthTest: false, transparent: true }));
   h.marker.scale.set(0.06, 0.06, 1); h.marker.renderOrder = 10; h.marker.visible = false; scene.add(h.marker);
@@ -1427,7 +1523,7 @@ function paintKeys(t) {
     const b = k.b; let col = null, op = k.sharp ? 0.92 : 0.7;
     if (b.lifted && b.hand) { col = b.hand.col; op = 0.95; }
     else if (b.hand && b.hand.pid !== null) { col = b.hand.col; op = 0.8; }
-    else if (b.autoUntil > t) { col = '#e7c27a'; op = 0.95; }
+    else if (b.autoUntil > t) { if (b.autoMel === false) { col = '#8a8a8a'; op = 0.8; } else { col = '#f0c870'; op = 0.97; } }
     else if (gCur.cur.has(b.midi)) { col = '#ffd75e'; op = 0.55 + 0.4 * pulse; }
     else if (gCur.next.has(b.midi)) { col = '#8a7440'; op = 0.8; }
     const key = (col || '') + op.toFixed(2);
@@ -1505,6 +1601,17 @@ function buildBells() {
   defineAll();
   updateReadout(); renderModes(); updateChips();
   if (typeof solo !== 'undefined' && solo.ready) soloBuild();
+  if (buildBells.lastRange !== S.range) { const first = buildBells.lastRange === undefined; buildBells.lastRange = S.range; if (!first) afterRange(); }
+}
+// the bell set changed: songs fold into the new range, the camera fits the new table, the one-bell keyboard is redrawn
+function afterRange() {
+  // the octave goes with the song: it moves to the octave of the new bell set (the melody fits the most bells there)
+  if (song.notes.length) song.shift = song.autoShift = bestShift(selectedNotes(song.selT));
+  for (const n of player.list) { n.m = foldNote(n.n); n.mt = trueNote(n.n); }
+  remapGroups(solo); remapGroups(guide); guideHud(); updateBar();
+  if (!S.viewLock) cam.dist = fitDist();
+  const [m0, m1] = bellRange(); if (solo.pitch < m0 || solo.pitch > m1) solo.pitch = clamp(solo.pitch, m0, m1);
+  if (MODE === 'solo') { buildSoloKeys(); soloHud(); }
 }
 function applyTheme() {                      // recolour without rebuilding the sound
   const th = TH();
@@ -1751,8 +1858,28 @@ function mouthOf(b) {
   const { c, u } = bellPose(b);
   return { p: c.clone().addScaledVector(u, b.model.Hc * 0.5), u };
 }
+/* ---- loudness balance across the range: a big bell radiates far more than a small one. Each bell's perceived
+   loudness (A-weighted energy of its first 0.4 s, at a medium stroke) is compared with a C6 bell of the same set,
+   and the strike is scaled by that difference × the balance setting (1 = all equally loud, 0 = as real). ---- */
+function aWeight(f) { const f2 = f * f; const ra = 148693636 * f2 * f2 / ((f2 + 424.36) * Math.sqrt((f2 + 11599.29) * (f2 + 544496.41)) * (f2 + 148693636)); return 20 * Math.log10(ra) + 2.0; }
+function loudOf(md) {
+  const dist = MODE === 'solo' ? 0.6 : (LISTEN[S.listen] || { dist: 3 }).dist, key = S.listen + MODE;
+  if (md._loudK === key) return md._loud;
+  const r = HB.strikeAmps(md, 1.5, 1, bellCfg(), dist, null); let e = 0;
+  // energy of the first second (a long-ringing bass bell keeps sounding loud), weighted like the ear (A curve)
+  md.modes.forEach((q, k) => { const a = r.amps[k], tau = q.t60 / 6.908, w = Math.pow(10, aWeight(q.f) / 10); e += w * a * a * tau / 2 * (1 - Math.exp(-2 / tau)); });
+  md._loudK = key; return md._loud = 10 * Math.log10(e + 1e-30);
+}
+const loudRef = {};
+function balanceGain(md) {
+  const bal = +(S.balance ?? 1); if (!bal) return 1;
+  const key = S.material + S.a4 + S.tuned + S.listen + MODE;
+  if (loudRef[key] === undefined) loudRef[key] = loudOf(HB.makeBell(84, bellCfg()));
+  return Math.pow(10, clamp((loudRef[key] - loudOf(md)) * bal, -24, 18) / 20);
+}
 function strike(b, v, wall, opt = {}) {
   const r = HB.strikeAmps(b.model, v, wall, bellCfg(), MODE === 'solo' ? 0.6 : listenDist(b), null);
+  const bg = balanceGain(b.model); if (bg !== 1) for (let k = 0; k < r.amps.length; k++) r.amps[k] *= bg;
   send({ type: 'hit', id: b.idx, a: Array.from(r.amps) });
   b.flash = Math.min(1, 0.25 + v / 2.5);
   b.ringUntil = now() + b.model.modes[0].t60 * 1.2 + 1;
@@ -1838,6 +1965,8 @@ function stepPhysics(t) {
 function autoRing(b, v, dur, opt = {}) {
   if (b.lifted) { strike(b, v, 1, opt); return; }              // a hand is holding it: just ring
   const t = now();
+  const mel = opt.mel !== false;                               // accompaniment (chord) notes are lit dimmer than the melody
+  b.autoMel = b.autoUntil > t ? (b.autoMel || mel) : mel;
   if (b.autoUntil <= t) { b.dampTok++; setDamp(b, 0); }
   b.fromPlayer = !!opt.player;
   b.autoUntil = Math.max(b.autoUntil, t + Math.max(0.12, dur));
@@ -1867,11 +1996,13 @@ function holdPoint(x, y) { const p = planeHit(x, y, holdPlane) || new THREE.Vect
 
 /* ---------- pointer input ---------- */
 const ptrs = new Map();
-function chooseHand(q) {               // screen side decides the hand; if that hand is busy, the other one takes it
-  const side = q.x < VW / 2 ? hands.L : hands.R, other = side === hands.L ? hands.R : hands.L;
-  if (side.pid === null) return side;
-  if (other.pid === null) return other;
-  return null;
+function chooseHand(q) {               // any free finger: one holding nothing first, then one whose bell is on its way back
+  const all = Object.values(hands);
+  const h = all.find(x => x.pid === null && !x.bell) || all.find(x => x.pid === null);
+  if (!h) return null;
+  if (h.bell) release(h);
+  h.side = q.x < VW / 2 ? -1 : 1;      // the wrist faces the way it would for that side of the screen
+  return h;
 }
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
@@ -2102,8 +2233,8 @@ const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 const song = { title: '', sub: '', notes: [], chans: [], selT: new Set(), selS: new Set(), shift: 0, src: '' };
 const player = { on: false, t0: 0, i: 0, list: [], end: 0 };
 function bellRange() { return RANGES[S.range] || RANGES['2oct']; }
-function bestShift(notes) {
-  const [m0, m1] = bellRange(); let best = 0, bc = -1;
+function bestShift(notes, rng) {
+  const [m0, m1] = rng || bellRange(); let best = 0, bc = -1;
   for (let k = -4; k <= 4; k++) { let c = 0; for (const n of notes) { const m = n.n + 12 * k; if (m >= m0 && m <= m1) c++; } if (c > bc || (c === bc && Math.abs(k) < Math.abs(best))) { bc = c; best = k; } }
   return best * 12;
 }
@@ -2129,6 +2260,7 @@ function ringPitch(m, v, wall, opt = {}) {
   send({ type: 'g', id: vb.idx, g: r.g, d: r.d, snap: true });
   setDamp(vb, 0);
   const a = HB.strikeAmps(vb.model, v, wall, bellCfg(), MODE === 'solo' ? 0.6 : listenDist(h), null);
+  const bg = balanceGain(vb.model); if (bg !== 1) for (let k = 0; k < a.amps.length; k++) a.amps[k] *= bg;
   send({ type: 'hit', id: vb.idx, a: Array.from(a.amps) });
   if (MODE === 'table' && h) { h.flash = Math.min(1, 0.25 + v / 2.5); if (!opt.noFx) { const mo = mouthOf(h); fx.burst(mo.p, mo.u, v, TH()); } }
   $('#rHit').textContent = `打撃 ${v.toFixed(2)} m/s・${vb.model.name}（仮想ベル）`;
@@ -2147,12 +2279,21 @@ function loadSong(data, title, sub, src) {
   const mel = playable.slice().sort((a, b) => b.hi - a.hi || b.count - a.count)[0];
   song.selS = new Set(mel ? [mel.ch] : []);
   if (src === 'builtin') song.selS = new Set([0]);
-  song.shift = bestShift(song.notes.filter(n => song.selT.has(n.ch)));
+  song.shift = song.autoShift = bestShift(song.notes.filter(n => song.selT.has(n.ch)));
   solo.free = false;
   soloSongReset(); guideReset();
   renderSongs(); updateBar();
   const h3 = document.querySelector('#songUI h3'); if (h3 && $('#songs').classList.contains('open')) h3.scrollIntoView({ block: 'start', behavior: 'smooth' });
   flashToast(`♪ ${title}`);
+}
+function unloadSong() {
+  stopPlayer();
+  Object.assign(song, { title: '', sub: '', notes: [], chans: [], selT: new Set(), selS: new Set(), shift: 0, src: '', spb: 0 });
+  player.list = [];
+  solo.free = false;
+  soloSongReset(); guideReset();
+  renderSongs(); updateBar(); guideHud();
+  if (MODE === 'solo') { buildSoloKeys(); soloHud(); }
 }
 function selectedNotes(sel) { return song.notes.filter(n => sel.has(n.ch)); }
 function startPlayer() {
@@ -2178,7 +2319,7 @@ function playerTick(t) {
   const el = (t - player.t0) * S.songSpeed;
   while (player.i < player.list.length && player.list[player.i].t <= el) {
     const n = player.list[player.i++], b = bellOf(n.m), vel = 0.45 + 2.1 * Math.pow(n.v / 127, 1.2), dur = n.dur / S.songSpeed;
-    if (n.mt === n.m || n.mt === undefined) { if (b) autoRing(b, vel, dur, { quiet: true, player: true }); }
+    if (n.mt === n.m || n.mt === undefined) { if (b) autoRing(b, vel, dur, { quiet: true, player: true, mel: song.selS.has(n.ch) }); }
     else {          // outside the bell set: a virtual bell at the real pitch; the nearest-octave bell shows it
       const vb = ringPitch(n.mt, vel, Math.random() < 0.5 ? 1 : -1, { quiet: true });
       vb.fromPlayer = true; vb.autoUntil = Math.max(vb.autoUntil, now() + Math.max(0.12, dur));
@@ -2202,13 +2343,15 @@ function renderSongs() {
   h += `<div class="row"><button class="btn" data-act="midi">MIDI・曲ファイルを開く…</button><button class="btn" data-act="compose">✎ 曲入力</button><input type="file" id="midiFile" accept=".mid,.midi,.rmi,.json,audio/midi,audio/x-midi,application/json" hidden></div>`;
   if (song.notes.length) {
     h += `<h3>${esc(song.title)}</h3><div class="note">${esc(song.sub)}${song.src === 'midi' ? '' : '（旋律はこのアプリ用に書き起こしたもの）'}</div>`;
-    h += `<table class="chans"><tr><th>ch</th><th>内容</th><th>音域</th><th>自動演奏</th><th>1本・ガイド</th></tr>${song.chans.map(c => `<tr><td>${c.ch + 1}</td><td>${c.drum ? 'ドラム（鳴らせません）' : esc(c.name || ('チャンネル ' + (c.ch + 1)))}<small> ${c.count}音</small></td><td>${HB.noteName(c.lo)}–${HB.noteName(c.hi)}</td>` +
+    h += `<div class="playPick"><div class="ppQ">どちらで演奏しますか？</div>
+      <button class="ppBtn${player.on ? ' on' : ''}" data-act="playT"><span class="ppI">${player.on ? '■' : '▶'}</span><span class="ppT"><b>${player.on ? '自動演奏を止める' : 'マルチで自動演奏'}</b><small>台に並んだベルが曲どおりに鳴ります（指で一緒に鳴らすこともできます）</small></span></button>
+      <button class="ppBtn" data-act="playS"><span class="ppI">🔔</span><span class="ppT"><b>シングルで振って演奏</b><small>スマホを1本のベルにして、振るたびに次の音へ進みます</small></span></button></div>`;
+    h += `<table class="chans"><tr><th>ch</th><th>内容</th><th>音域</th><th>自動演奏</th><th>シングル・ガイド</th></tr>${song.chans.map(c => `<tr><td>${c.ch + 1}</td><td>${c.drum ? 'ドラム（鳴らせません）' : esc(c.name || ('チャンネル ' + (c.ch + 1)))}<small> ${c.count}音</small></td><td>${HB.noteName(c.lo)}–${HB.noteName(c.hi)}</td>` +
       `<td><input type="checkbox" data-ct="${c.ch}"${song.selT.has(c.ch) ? ' checked' : ''}${c.drum ? ' disabled' : ''}></td><td><input type="checkbox" data-cs="${c.ch}"${song.selS.has(c.ch) ? ' checked' : ''}${c.drum ? ' disabled' : ''}></td></tr>`).join('')}</table>`;
     const [m0, m1] = bellRange();
     h += `<div class="ctl"><div class="lab">移調（ベルの音域 ${HB.noteName(m0)}–${HB.noteName(m1)}）<b>${xposeLabel()}</b></div><div class="row"><button class="btn" data-act="shDn">−1 oct</button><button class="btn" data-act="kDn">♭ 半音下</button><button class="btn" data-act="shAuto">自動</button><button class="btn" data-act="kUp">♯ 半音上</button><button class="btn" data-act="shUp">+1 oct</button></div><div class="desc">画面下のボタンでも変えられます。ベルの音域から外れる音も、その高さの仮想ベルで鳴らします（台の上では近いオクターブのベルが光ります）。</div></div>`;
     h += `<div class="ctl"><div class="lab">テンポ<b>×${(+S.songSpeed).toFixed(2)}</b></div><input type="range" id="spd" min="0.5" max="1.5" step="0.05" value="${S.songSpeed}"></div>`;
     h += `<div class="ctl"><label class="chk"><input type="checkbox" id="autoLV"${S.autoLV ? ' checked' : ''}>自動演奏で音を伸ばしたままにする（L.V.）</label></div>`;
-    h += `<div class="row"><button class="btn primary" data-act="playT">${player.on ? '■ 止める' : '▶ テーブルで自動演奏'}</button><button class="btn primary" data-act="playS">🔔 1本で振って演奏</button></div>`;
   }
   $('#songUI').innerHTML = h;
 }
@@ -2220,7 +2363,7 @@ $('#songUI').addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return;
   ({ midi: () => $('#midiFile').click(), compose: () => { $('#songs').classList.remove('open'); openCompose(); },
      shDn: () => transpose(-12), shUp: () => transpose(12), kDn: () => transpose(-1), kUp: () => transpose(1),
-     shAuto: () => transpose(bestShift(selectedNotes(song.selT)) - song.shift),
+     shAuto: () => { song.autoShift = bestShift(selectedNotes(song.selT)); transpose(song.autoShift - song.shift); },
      playT: () => { player.on ? stopPlayer() : (startPlayer(), $('#songs').classList.remove('open')); renderSongs(); },
      playS: () => { setMode('solo'); $('#songs').classList.remove('open'); } })[a.dataset.act]?.();
 });
@@ -2258,7 +2401,7 @@ function updateBar() {
   $('#bSong').textContent = song.title ? '♪ ' + song.title : '♪ 曲';
   $('#barProg').style.width = player.on ? $('#barProg').style.width : '0%';
   $('#xpose').style.display = song.notes.length ? '' : 'none';
-  $('#xLab').textContent = song.notes.length ? xposeLabel() : '';
+  { const k = xposeKey(); $('#xLab').innerHTML = `Key<b>${k > 0 ? '+' : k < 0 ? '−' : ''}${Math.abs(k)}</b>`; }
 }
 $('#bMode').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { initAudio(); setMode(b.dataset.m); } });
 $('#bSong').onclick = () => openSongs();
@@ -2321,9 +2464,12 @@ function strikeSolo(ms, v) {
   solo.fx.burst(p, up, v, TH());
   solo.parts.mat.emissiveIntensity = 0.5;
 }
-function soloHit(v, wall) {
+function soloHit(v, wall, phys) {
   const t = now();
   if (solo.sensor.got && (soKeyDown.size || t < (solo.keyGuard || 0))) return;   // jolts from pressing the keys are not swings
+  // 「押し出し」mode: the clapper hits that turning / shaking the wrist makes ring the note you are on, never the next one
+  // 「押し出し」mode: the clapper physics only animates; the sound comes from the push and turn detectors
+  if (phys && S.soloGesture !== 'swing') return;
   if (S.flam && t - solo.lastPhys < 0.075 && v <= solo.lastV * 1.15) return;
   solo.lastPhys = t; solo.lastV = v;
   const gap = t - solo.lastHitT; solo.lastHitT = t;
@@ -2352,24 +2498,53 @@ function soloHit(v, wall) {
   if (solo.gi >= solo.groups.length - 1) { solo.done = true; flashToast('おしまい（最後の音のまま鳴らせます）'); }
   soloHud();
 }
+// a push: the next note (the hold button and the end of the song work as for a swing)
+function soloPush(v) {
+  const t = now();
+  if (soKeyDown.size || t < (solo.keyGuard || 0)) return;
+  solo.lastPhys = t; solo.lastV = v; solo.lastHitT = t;
+  if (solo.free || !song.notes.length || !solo.groups.length) { strikeSolo([solo.pitch], v); return; }
+  if (solo.gi >= 0 && !solo.done && solo.hold && !solo.holdArm) { solo.shakeT = t; strikeSolo(gNotes(solo.groups[solo.gi]), v); soloHud(); return; }
+  solo.advT = t; solo.advV = v;
+  if (solo.done) { strikeSolo(gNotes(solo.groups[solo.gi]), v); solo.shakeT = t; soloHud(); return; }
+  const prev = solo.gi >= 0 ? gNotes(solo.groups[solo.gi]) : [];
+  solo.gi++; solo.holdArm = false; holdLabel();
+  const g = solo.groups[solo.gi];
+  if (S.soloDamp !== 'lv') for (const m of prev) if (!gNotes(g).includes(m)) { const b = bellOf(m) || vbells.get(m); b && setDamp(b, S.soloDamp === 'short' ? 0.35 : 0.08); }
+  strikeSolo(gNotes(g), v);
+  solo.sst.psv = (solo.sst.psv || 0) + 10 * v;            // the clapper swings with the push (picture only)
+  if (solo.gi >= solo.groups.length - 1) { solo.done = true; flashToast('おしまい（最後の音のまま鳴らせます）'); }
+  soloHud();
+}
+// a wrist turn: the note you are on (or the chosen pitch); never moves on
+function soloTurn(v, wall) {
+  const t = now();
+  if (soKeyDown.size || t < (solo.keyGuard || 0)) return;
+  solo.sst.psv = (solo.sst.psv || 0) + 8 * v * wall;       // the clapper swings with the turn (picture only)
+  if (solo.free || !song.notes.length || !solo.groups.length) { strikeSolo([solo.pitch], v); return; }
+  if (solo.gi < 0) { if (t - (solo.hintT || 0) > 3) { solo.hintT = t; flashToast('前へ押し出すと最初の音が鳴ります（手首を回すといまの音）'); } return; }
+  solo.shakeT = t; strikeSolo(gNotes(solo.groups[solo.gi]), v); soloHud();
+}
 function soloKey() { initAudio(); soloHit([1.3, 1.9, 2.6][S.autoStr] || 1.9, 1); solo.sst.psv = 14; }
 function soloHud() {
   const g = solo.groups, i = solo.gi;
   const names = ms => ms.map(m => HB.noteName(m)).join('・');
   const hasSong = song.notes.length && g.length;
-  $('#soFree').style.display = hasSong ? '' : 'none';
-  $('#soFree').textContent = solo.free ? '♪ 曲に戻る' : '🎹 鍵盤で鳴らす';
+  $('#soFree').style.display = 'none';
+  $('#soFree').innerHTML = solo.free ? '<span class="lg">♪ 曲に戻る</span><span class="sm">♪ 曲へ</span>' : '<span class="lg">🎹 鍵盤で鳴らす</span><span class="sm">🎹 鍵盤</span>';
   $('#soRestart').style.display = hasSong && !solo.free ? '' : 'none';
+  $('#soEnd').style.display = hasSong ? '' : 'none';
   if (!hasSong || solo.free) {
     $('#soNote').textContent = HB.noteName(solo.pitch);
-    $('#soNext').textContent = hasSong ? '鍵盤で音を選んで振ってください' : '曲を選ぶと、振るたびに次の音へ進みます';
+    const pm = solo.sensor.got && S.soloGesture !== 'swing';
+    $('#soNext').textContent = hasSong ? '鍵盤で音を選んで振ってください' : pm ? '曲を選ぶと、前へ押し出すたびに次の音へ進みます' : '曲を選ぶと、振るたびに次の音へ進みます';
     $('#soSeek').style.display = 'none'; $('#soKeys').style.display = ''; paintSoloKeys();
     $('#soHold').style.display = 'none'; solo.hold = false;
   } else {
     $('#soKeys').style.display = 'none'; $('#soSeek').style.display = '';
     $('#soHold').style.display = ''; $('#soHold').place();
     $('#soNote').textContent = i >= 0 ? names(gNotes(g[i])) : '♪';
-    $('#soNext').textContent = (i < 0 ? '振ると始まります：' : '次：') + g.slice(i + 1, i + 7).map(q => names(gNotes(q))).join('  ') + (i + 7 < g.length ? ' …' : '');
+    $('#soNext').textContent = (i < 0 ? (solo.sensor.got && S.soloGesture !== 'swing' ? '前へ押し出すと始まります：' : '振ると始まります：') : '次：') + g.slice(i + 1, i + 7).map(q => names(gNotes(q))).join('  ') + (i + 7 < g.length ? ' …' : '');
     $('#soProg').textContent = `${song.title}　${Math.max(0, i + 1)} / ${g.length}　${xposeLabel()}` + (solo.done ? '　おしまい' : '');
     $('#soFill').style.width = (100 * Math.max(0, i + 1) / g.length) + '%';
   }
@@ -2378,9 +2553,9 @@ function soloHud() {
 // phone sensors. The clapper can swing left-right (screen plane) and front-back (toward the screen);
 // how much each axis counts, a dead zone against hand tremor, and an overall gain are set in the sensor panel.
 const SENS_PRESETS = {
-  low:  { name: '弱', sensAll: 1.0, sensX: 1, sensY: 0.4, sensZ: 0.7, sensDz: 3.5, strokeGap: 0.25, retWin: 0.5 },
-  mid:  { name: '中', sensAll: 1.5, sensX: 1, sensY: 0.5, sensZ: 0.8, sensDz: 2.0, strokeGap: 0.2, retWin: 0.45 },
-  high: { name: '強', sensAll: 2.2, sensX: 1, sensY: 0.6, sensZ: 1.0, sensDz: 1.0, strokeGap: 0.15, retWin: 0.42 }
+  low:  { name: '弱', sensAll: 1.0, sensX: 1, sensY: 0.4, sensZ: 0.7, sensDz: 3.5, strokeGap: 0.25, retWin: 0.5, pushTh: 9, rotTh: 220 },
+  mid:  { name: '中', sensAll: 1.5, sensX: 1, sensY: 0.5, sensZ: 0.8, sensDz: 2.0, strokeGap: 0.2, retWin: 0.45, pushTh: 6.5, rotTh: 160 },
+  high: { name: '強', sensAll: 2.2, sensX: 1, sensY: 0.6, sensZ: 1.0, sensDz: 1.0, strokeGap: 0.15, retWin: 0.42, pushTh: 4.5, rotTh: 110 }
 };
 if (SENS_PRESETS[S.sensPreset]) Object.assign(S, SENS_PRESETS[S.sensPreset]);   // a chosen preset always applies in full
 const dz = (d, z) => Math.sign(d) * Math.max(0, Math.abs(d) - z);
@@ -2402,10 +2577,39 @@ function onMotion(e) {
   if (!solo.sstZ) solo.sstZ = HB.newSolo(solo.model);
   for (let i = 1; i <= n; i++) {
     const u = i / n, y = py + (ey - py) * u;
-    HB.stepSolo(solo.sst, px + (ex - px) * u, y, (pa + (wa - pa) * u) * S.sensX, h, cfg, soloHit);
-    if (S.sensZ > 0) HB.stepSolo(solo.sstZ, pz + (ez - pz) * u, Math.max(Math.abs(y), Math.abs(axial)) * Math.sign(y || 1), (pb + (wb - pb) * u) * S.sensZ, h, cfg, (v, w) => soloHit(v, w * 2));
+    HB.stepSolo(solo.sst, px + (ex - px) * u, y, (pa + (wa - pa) * u) * S.sensX, h, cfg, (v, w) => soloHit(v, w, true));
+    if (S.sensZ > 0) HB.stepSolo(solo.sstZ, pz + (ez - pz) * u, Math.max(Math.abs(y), Math.abs(axial)) * Math.sign(y || 1), (pb + (wb - pb) * u) * S.sensZ, h, cfg, (v, w) => soloHit(v, w * 2, true));
   }
   sn.f = [ex, ey, ez]; sn.w = wa; sn.wb = wb;
+  // push detector (「押し出し」mode): a forward thrust of the phone, away from you, plays the NEXT note.
+  // The pull back before it ends with the same forward kick, so 引いて→押し出す is one trigger.
+  // Turning the wrist hardly moves the phone along its screen normal, so it never counts as a push.
+  {
+    const la = e.acceleration;                              // gravity already removed by the phone, when it can
+    let lx, ly, lz;
+    if (la && la.z !== null && la.z !== undefined) { lx = la.x; ly = la.y; lz = la.z; if (IOS) { lx = -lx; ly = -ly; lz = -lz; } }
+    else { lx = fx - sn.g[0]; ly = fy - sn.g[1]; lz = fz - sn.g[2]; }
+    const fwd = -lz, side = Math.max(Math.abs(lx), Math.abs(ly));
+    const rot = Math.hypot(rr.alpha || 0, rr.beta || 0, rr.gamma || 0);
+    const th = S.pushTh;
+    sn.push = Math.max(fwd, (sn.push || 0) * Math.exp(-dt / 0.25));
+    if (sn.pushArmed === undefined) sn.pushArmed = true;
+    if (!sn.pushArmed && fwd < th * 0.3 && t - (sn.pushT || 0) > 0.28) sn.pushArmed = true;
+    if (sn.pushArmed && fwd > th && fwd > 1.25 * side && rot < 420) {
+      sn.pushArmed = false; sn.pushT = t;
+      if (S.soloGesture !== 'swing') soloPush(clamp(0.8 + 1.5 * (fwd - th) / th, 0.7, 3.0));
+    }
+    // wrist turning: every change of turning direction (any axis) rings the note you are on
+    const wv = [rr.alpha || 0, rr.beta || 0, rr.gamma || 0];
+    let kx = 0; for (let i = 1; i < 3; i++) if (Math.abs(wv[i]) > Math.abs(wv[kx])) kx = i;
+    const key = kx * 2 + (wv[kx] > 0 ? 1 : 0);
+    sn.rotLv = Math.max(rot, (sn.rotLv || 0) * Math.exp(-dt / 0.25));
+    if (S.soloGesture !== 'swing' && rot > S.rotTh && key !== sn.rotKey && Math.abs(fwd) < th * 0.5 && t - (sn.rotT || 0) > 0.12 && t - (sn.pushT || 0) > 0.2) {
+      sn.rotKey = key; sn.rotT = t;
+      soloTurn(clamp(0.6 + 1.3 * (rot - S.rotTh) / S.rotTh, 0.5, 3.0), wv[kx] > 0 ? 1 : -1);
+    }
+    if (rot < S.rotTh * 0.35) sn.rotKey = -1;              // at rest again: the next turn rings whichever way it goes
+  }
   // live meter for the sensor panel
   sn.lv = sn.lv || [0, 0, 0];
   const lv = [Math.abs(fx - sn.g[0]), Math.abs(fy - sn.g[1]), Math.abs(fz - sn.g[2])];
@@ -2416,7 +2620,7 @@ async function enableSensor() {
     if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
       const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') throw new Error('許可されませんでした');
     }
-    if (!solo.sensor.on) { addEventListener('devicemotion', onMotion); solo.sensor.on = true; }
+    if (!solo.sensor.on) { addEventListener('devicemotion', onMotion); solo.sensor.on = true; syncSensorBtn(); }
     setTimeout(() => {
       if (!solo.sensor.got) flashToast('動きのセンサーが使えません（PC・claude.ai 内の表示・http では止められています）。画面のベルを指で振ってください');
       else flashToast('センサーで演奏できます。スマホを振ってください');
@@ -2424,17 +2628,32 @@ async function enableSensor() {
     }, 1500);
   } catch (err) { flashToast('センサーを使えません：' + err.message); }
 }
-function syncSensorBtn() { const b = $('#soSensor'); b.classList.toggle('on', solo.sensor.got); b.textContent = solo.sensor.got ? '📳 センサー設定' : '📳 センサーを使う'; }
+// the sensor button is a switch: slide it right = on, left = off; a plain tap opens the sensitivity settings
+function syncSensorBtn() {
+  const b = $('#soSensor'), on = !!solo.sensor.on;
+  b.classList.toggle('on', on);
+  b.innerHTML = `<span class="lg">📳 センサー</span><span class="sm">📳</span><span class="sw"><i></i></span>`;
+  b.title = (on ? 'センサー ON' : 'センサー OFF') + '：右へスライドで ON・左へスライドで OFF、タップで感度の設定';
+}
+function sensorOff() {
+  removeEventListener('devicemotion', onMotion); solo.sensor.on = false; solo.sensor.got = false;
+  flashToast('センサーを OFF にしました（画面のベルを指で振れます）'); syncSensorBtn(); soloHud();
+}
 /* sensor panel */
 let spAdv = false;         // the detailed sliders are folded away until asked for
 function renderSensPop() {
   const sl = (k, label, min, max, step, fmt, desc) => `<div class="ctl"><div class="lab">${label}<b id="sv_${k}">${fmt(S[k])}</b></div><input type="range" data-sk="${k}" min="${min}" max="${max}" step="${step}" value="${S[k]}">${desc ? `<div class="desc">${desc}</div>` : ''}</div>`;
   const x = v => '×' + (+v).toFixed(2);
   $('#sensPop').innerHTML = `<div class="spHead"><b>センサーの感度</b><button class="tb" id="spClose">閉じる</button></div>
+    <div class="lab" style="margin:2px 0 4px">演奏のしかた</div>
+    <div class="seg" id="spGest"><button data-g="push" class="${S.soloGesture !== 'swing' ? 'on' : ''}">前へ押し出す＝次の音<br><small>手首を回す＝いまの音</small></button><button data-g="swing" class="${S.soloGesture === 'swing' ? 'on' : ''}">振るたびに次の音<br><small>（これまでの方式）</small></button></div>
+    <div class="lab" style="margin:10px 0 4px">感度</div>
     <div class="seg" id="spPre">${Object.entries(SENS_PRESETS).map(([k, p]) => `<button data-p="${k}" class="${S.sensPreset === k ? 'on' : ''}">${p.name}</button>`).join('')}</div>
-    <div class="spMeter"><span>左右</span><i><b id="spm0"></b></i><span>上下</span><i><b id="spm1"></b></i><span>前後</span><i><b id="spm2"></b></i></div>
+    <div class="spMeter"><span>左右</span><i><b id="spm0"></b></i><span>上下</span><i><b id="spm1"></b></i><span>前後</span><i><b id="spm2"></b></i>${S.soloGesture !== 'swing' ? '<span>押し出し</span><i class="spPush"><b id="spm3"></b><u></u></i><span>回転</span><i class="spPush"><b id="spm4"></b><u></u></i>' : ''}</div>
     <button class="spAdvBtn${spAdv ? ' on' : ''}" id="spAdv">⚙ 詳細設定<small>${spAdv ? '閉じる ▲' : '軸ごとの感度・しきい値・振りの判定時間 ▼'}</small></button>
     <div id="spAdvBody"${spAdv ? '' : ' hidden'}>
+    ${S.soloGesture !== 'swing' ? sl('pushTh', '押し出しの強さ（次の音へ進む加速度）', 2, 16, 0.5, v => (+v).toFixed(1) + ' m/s²', '手首を回しただけで次へ進むときは上げ、強く押し出さないと進まないときは下げてください。メーターの線がこの強さです。') : ''}
+    ${S.soloGesture !== 'swing' ? sl('rotTh', '回転の速さ（いまの音を鳴らす）', 40, 500, 10, v => (+v).toFixed(0) + ' °/s', '手首を回しても鳴らないときは下げ、少し動かしただけで鳴るときは上げてください。') : ''}
     ${sl('sensAll', '全体の感度', 0.3, 3, 0.05, x)}
     ${sl('sensX', '左右（画面の横方向）', 0, 2, 0.05, x)}
     ${sl('sensZ', '前後（画面に向かって奥・手前）', 0, 2, 0.05, x)}
@@ -2446,19 +2665,40 @@ function renderSensPop() {
     <div class="row"><button class="btn" id="spToggle">${solo.sensor.on ? 'センサーを止める' : 'センサーを使う'}</button></div>`;
 }
 function openSensPop() { renderSensPop(); $('#sensPop').classList.add('open'); }
-$('#soSensor').onclick = () => {
-  initAudio();
-  if (!solo.sensor.on) enableSensor();
-  if ($('#sensPop').classList.contains('open')) $('#sensPop').classList.remove('open'); else openSensPop();
-};
+(() => {
+  const b = $('#soSensor'); let d = null;
+  b.addEventListener('pointerdown', e => { d = { id: e.pointerId, x: pt(e).x, moved: false }; b.setPointerCapture(e.pointerId); });
+  b.addEventListener('pointermove', e => {
+    if (!d || d.id !== e.pointerId) return;
+    const dx = pt(e).x - d.x; if (Math.abs(dx) > 8) { d.moved = true; b.classList.add('drag'); }
+    const k = b.querySelector('.sw i'); if (k && d.moved) k.style.left = (clamp((solo.sensor.on ? 17 : 1) + dx * 0.5, 1, 17)) + 'px';
+  });
+  const end = e => {
+    if (!d || d.id !== e.pointerId) return;
+    const dx = pt(e).x - d.x, moved = d.moved; d = null; b.classList.remove('drag');
+    const k = b.querySelector('.sw i'); if (k) k.style.left = '';
+    initAudio();
+    if (moved && Math.abs(dx) > 18) {                       // a slide: right = on, left = off
+      if (dx > 0 && !solo.sensor.on) enableSensor();
+      else if (dx < 0 && solo.sensor.on) sensorOff();
+      setTimeout(syncSensorBtn, 50);
+      return;
+    }
+    if (e.type === 'pointercancel') return;
+    if ($('#sensPop').classList.contains('open')) $('#sensPop').classList.remove('open'); else openSensPop();   // a tap: settings
+  };
+  b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+})();
 $('#sensPop').addEventListener('click', e => {
   if (e.target.id === 'spClose') { $('#sensPop').classList.remove('open'); return; }
   if (e.target.closest('#spAdv')) { spAdv = !spAdv; renderSensPop(); if (spAdv) $('#spAdv').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
   if (e.target.id === 'spToggle') {
-    if (solo.sensor.on) { removeEventListener('devicemotion', onMotion); solo.sensor.on = false; solo.sensor.got = false; flashToast('センサーを止めました（画面のベルを指で振れます）'); }
+    if (solo.sensor.on) sensorOff();
     else enableSensor();
     syncSensorBtn(); renderSensPop(); return;
   }
+  const gb = e.target.closest('[data-g]');
+  if (gb) { S.soloGesture = gb.dataset.g; saveLast(); renderSensPop(); flashToast(S.soloGesture === 'swing' ? '振るたびに次の音へ進みます' : '前へ押し出すと次の音、手首を回すといまの音が鳴ります'); return; }
   const p = e.target.closest('[data-p]'); if (!p) return;
   Object.assign(S, SENS_PRESETS[p.dataset.p]); S.sensPreset = p.dataset.p; saveLast(); renderSensPop();
   flashToast('センサーの感度：' + SENS_PRESETS[p.dataset.p].name);
@@ -2466,7 +2706,7 @@ $('#sensPop').addEventListener('click', e => {
 $('#sensPop').addEventListener('input', e => {
   const k = e.target.dataset.sk; if (!k) return;
   S[k] = +e.target.value; S.sensPreset = ''; saveLast();
-  const f = k === 'sensDz' ? (+S[k]).toFixed(1) + ' m/s²' : (k === 'strokeGap' || k === 'retWin') ? (+S[k]).toFixed(2) + ' s' : '×' + (+S[k]).toFixed(2);
+  const f = k === 'rotTh' ? (+S[k]).toFixed(0) + ' °/s' : (k === 'sensDz' || k === 'pushTh') ? (+S[k]).toFixed(1) + ' m/s²' : (k === 'strokeGap' || k === 'retWin') ? (+S[k]).toFixed(2) + ' s' : '×' + (+S[k]).toFixed(2);
   $('#sv_' + k).textContent = f;
   $('#spPre').querySelectorAll('button').forEach(b => b.classList.remove('on'));
 });
@@ -2514,7 +2754,12 @@ function soloFrame(t, dt) {
   solo.fx.update(dt, t, { x0: -0.45, x1: 0.45, z0: -0.3, z1: 0.1, y: 0.4, yLow: -0.3, life: 5, area: 0.25 });
   if (t - (solo.hudT || 0) > 0.08) {
     solo.hudT = t; $('#soShake').classList.toggle('on', t - solo.shakeT < 0.4);
-    if ($('#sensPop').classList.contains('open') && solo.sensor.lv) for (let i = 0; i < 3; i++) { const m = $('#spm' + i); if (m) m.style.width = Math.min(100, solo.sensor.lv[i] / 30 * 100) + '%'; }
+    if ($('#sensPop').classList.contains('open') && solo.sensor.lv) {
+      for (let i = 0; i < 3; i++) { const m = $('#spm' + i); if (m) m.style.width = Math.min(100, solo.sensor.lv[i] / 30 * 100) + '%'; }
+      const m3 = $('#spm3'), th = S.pushTh;
+      if (m3) { m3.style.width = Math.min(100, Math.max(0, solo.sensor.push || 0) / (th * 2) * 100) + '%'; m3.classList.toggle('hit', now() - (solo.sensor.pushT || -9) < 0.3); }
+      const m4 = $('#spm4'); if (m4) { m4.style.width = Math.min(100, (solo.sensor.rotLv || 0) / (S.rotTh * 2) * 100) + '%'; m4.classList.toggle('hit', now() - (solo.sensor.rotT || -9) < 0.2); }
+    }
   }
 }
 function setMode(m) {
@@ -2572,12 +2817,14 @@ for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventL
 $('#soKeys').addEventListener('contextmenu', e => e.preventDefault());
 $('#soloHud').addEventListener('contextmenu', e => e.preventDefault());
 $('#soSong').onclick = () => openSongs();
+// end the song: back to the free keyboard (the song is unloaded)
+$('#soEnd').onclick = () => { unloadSong(); flashToast('演奏を終わりました（鍵盤で自由に鳴らせます）'); };
 $('#soFree').onclick = () => { solo.free = !solo.free; soloHud(); };
 // round hold button: press and keep pressing to stay on the current note; drag it to move it anywhere
 (() => {
   const el = $('#soHold'); let drag = null;
   const place = () => {
-    const p = S.holdPos || { x: 0.86, y: 0.52 };
+    const p = S.holdPos || (VW < VH ? { x: 0.5, y: 0.8 } : { x: 0.86, y: 0.76 });   // below the scrolling staff by default
     el.style.left = clamp(p.x * VW, 98, VW - 98) + 'px'; el.style.top = clamp(p.y * VH, 110, VH - 110) + 'px';
   };
   el.place = place;
@@ -2643,7 +2890,7 @@ function soloPcKey(e) {
   // a note the current bell set doesn't have is played on the nearest octave that it does
   const [m0, m1] = bellRange(); let p = m;
   while (p < m0) p += 12; while (p > m1) p -= 12; if (p < m0) p = m0;
-  if (song.notes.length && !solo.free) solo.free = true;      // choosing a pitch = play it freely
+  if (song.notes.length && !solo.free) { if (now() - soloFoldT > 2.5) { soloFoldT = now(); flashToast('曲を演奏中です（鍵盤で鳴らすには「■ 終了」）'); } return true; }
   solo.pitch = p; paintSoloKeys(); soloHud();
   if (p !== m && now() - soloFoldT > 2.5) { soloFoldT = now(); flashToast(`${HB.noteName(m)} はいまのベルのセットにないので ${HB.noteName(p)} にしました（ベルのセットを5オクターブにすると C3〜C8・↑↓でオクターブ変更）`); }
   return true;
@@ -2689,8 +2936,15 @@ function staffPrep() {
   const all = G.flatMap(g => gNotes(g)).sort((a, b) => a - b), med = all.length ? all[all.length >> 1] : 71;
   staff.shift = clamp(Math.round((71 - med) / 12), -2, 2);
   staff.pos = null;
+  // how well do onsets and lengths sit on a 16th / triplet grid? Played-in MIDI (unquantised) doesn't: show a piano roll
+  const fit = x => { const q4 = Math.abs(x * 4 - Math.round(x * 4)), q3 = Math.abs(x * 3 - Math.round(x * 3)); return Math.min(q4 / 4, q3 / 3) < 0.035; };
+  let ok = 0, n = 0;
+  for (const q of G) { n++; if (fit((q.t - G[0].t) / beat) && (fit(q.dur / beat) || q.dur / beat > 4.2)) ok++; }
+  staff.score = n ? ok / n : 1;
+  staff.roll = staff.score < 0.75;
+  staff.lo = all.length ? all[0] : 60; staff.hi = all.length ? all[all.length - 1] : 84;
 }
-function staffVisible() { return MODE === 'solo' && S.soloStaff !== false && !solo.free && song.notes.length && solo.groups.length; }
+function staffVisible() { return MODE === 'solo' && S.soloStaff !== false && S.soloStaff !== 'off' && !solo.free && song.notes.length && solo.groups.length; }
 // note value from a length in beats: [kind, dotted]  kind: 4 whole, 2 half, 1 quarter, .5 eighth, .25 sixteenth
 function valueOf(b) {
   const opts = [[4, 0], [3, 1], [2, 0], [1.5, 1], [1, 0], [0.75, 1], [0.5, 0], [0.375, 1], [0.25, 0]];
@@ -2712,6 +2966,8 @@ function drawStaff(dt) {
   if (staff.pos === null) staff.pos = target;
   staff.pos += (target - staff.pos) * Math.min(1, dt * 10);
   const xOf = t => x0 + (t - staff.pos) / staff.beat * PB;
+  const useRoll = S.soloStaff === 'roll' || (S.soloStaff !== 'staff' && staff.roll);
+  if (useRoll) { drawRoll(g, W, H, G, gi, xOf, x0); return; }
   // band + staff lines
   const band = g.createLinearGradient(0, 0, 0, H); band.addColorStop(0, 'rgba(12,10,8,0)'); band.addColorStop(0.2, 'rgba(12,10,8,.42)'); band.addColorStop(0.8, 'rgba(12,10,8,.42)'); band.addColorStop(1, 'rgba(12,10,8,0)');
   g.fillStyle = band; g.fillRect(0, 0, W, H);
@@ -2805,12 +3061,38 @@ function drawClef(g, x, yB, LG) {
   g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(...P(-0.42, -1.85), LG * 0.27, 0, Math.PI * 2); g.fill();
 }
 
+/* piano roll: for songs whose lengths don't read as note values (e.g. MIDI played in by hand).
+   One row per semitone, bars as long as the notes, the black-key rows a little darker, C rows labelled. */
+function drawRoll(g, W, H, G, gi, xOf, x0) {
+  const lo = staff.lo - 1, hi = staff.hi + 1, rows = hi - lo + 1;
+  const top = 10, rh = Math.max(3, Math.min(16, (H - 20) / rows)), y0 = H / 2 - rows * rh / 2;
+  const yOf = m => y0 + (hi - m) * rh;
+  g.fillStyle = 'rgba(12,10,8,.45)'; g.fillRect(0, y0 - top / 2, W, rows * rh + top);
+  for (let m = lo; m <= hi; m++) {
+    if (HB.isSharp(m)) { g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(0, yOf(m), W, rh); }
+    if (m % 12 === 0) { g.fillStyle = 'rgba(245,235,215,.22)'; g.fillRect(0, yOf(m) + rh - 1, W, 1); }
+  }
+  g.strokeStyle = 'rgba(255,215,94,.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0 - 6); g.lineTo(x0, y0 + rows * rh + 6); g.stroke();
+  for (let i = 0; i < G.length; i++) {
+    const q = G[i], xa = xOf(q.t); if (xa > W + 10) break;
+    const xb = Math.max(xa + 4, xOf(q.t + q.dur) - 1); if (xb < -10) continue;
+    const col = i === gi ? '#ffd75e' : i < gi ? 'rgba(240,228,205,.28)' : 'rgba(250,244,232,.88)';
+    if (i === gi) { g.save(); g.shadowColor = 'rgba(255,215,94,.9)'; g.shadowBlur = 12; }
+    g.fillStyle = col;
+    for (const m of gNotes(q)) { const y = yOf(m) + 0.5, h = rh - 1; g.beginPath(); g.roundRect ? g.roundRect(xa, y, xb - xa, h, Math.min(3, h / 2)) : g.rect(xa, y, xb - xa, h); g.fill(); }
+    if (i === gi) g.restore();
+  }
+  // C labels on a little backing at the left
+  g.fillStyle = 'rgba(12,10,8,.6)'; g.fillRect(0, y0 - 5, 30, rows * rh + 10);
+  g.fillStyle = 'rgba(250,244,232,.8)'; g.font = `600 ${Math.round(Math.max(8, Math.min(11, rh * 1.1)))}px ui-monospace, monospace`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (let m = lo; m <= hi; m++) if (m % 12 === 0) g.fillText(HB.noteName(m), 3, yOf(m) + rh / 2);
+}
+
 
 /* ---------- transpose (octave / key) without losing your place ---------- */
-function xposeLabel() {
-  const o = Math.round(song.shift / 12), k = song.shift - o * 12;
-  return (o ? `${o > 0 ? '+' : ''}${o}oct` : '±0') + (k ? ` ${k > 0 ? '♯' : '♭'}${Math.abs(k)}` : '');
-}
+// Key: semitones away from the height the app chose to fit the bells (0 = as chosen; ±12 = an octave)
+function xposeKey() { return song.shift - (song.autoShift ?? song.shift); }
+function xposeLabel() { const k = xposeKey(); return 'Key ' + (k > 0 ? '+' : k < 0 ? '−' : '') + Math.abs(k); }
 function transpose(d) {
   if (!song.notes.length) return;
   song.shift += d;
@@ -2828,6 +3110,7 @@ function buildGroups(sel) {
 function remapGroups(o) { for (const g of o.groups) { g.ms = [...new Set(g.src.map(foldNote))]; g.mt = [...new Set(g.src.map(trueNote))]; } }
 $('#xpose').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.x === 'reset') { transpose((song.autoShift ?? song.shift) - song.shift); return; }
   transpose({ oDn: -12, oUp: 12, kDn: -1, kUp: 1 }[b.dataset.x] || 0);
 });
 
@@ -2871,13 +3154,54 @@ function bellIcon(hex, glass) {
     `<path d="M24 6c-6 0-9 4-9.5 10-.6 7-2.2 12-6.5 16-1 1-.5 3 1 3h30c1.5 0 2-2 1-3-4.3-4-5.9-9-6.5-16C33 10 30 6 24 6z" fill="url(#g${hex})" stroke="${c}" stroke-width="1.2"/>` +
     `<circle cx="24" cy="38.5" r="3" fill="${c}"/><rect x="22" y="1" width="4" height="6" rx="2" fill="#a0322e"/></svg>`;
 }
+// the bell sets: which part of C3–C8 they cover, drawn as a strip of keys with the set lit up
+const RANGE_PICK = [['lo2', '低音', 'C3–C5'], ['mid2', '中音', 'C4–C6'], ['2oct', '高音', 'C5–C7'], ['3oct', '広め', 'C4–C7'], ['5oct', '全部', 'C3–C8'], ['1oct', '少なめ', 'C5–C6']];
+function rangeStrip(k) {
+  const [a, b] = RANGES[k], lo = 48, hi = 108, W = 120, nat = [], sh = [];
+  for (let m = lo; m <= hi; m++) if (!HB.isSharp(m)) nat.push(m);
+  const kw = W / nat.length; let i = 0;
+  const on = m => m >= a && m <= b, sp = songSpanM(k), inS = m => sp && m >= sp[0] && m <= sp[1];
+  for (const m of nat) { sh.push(`<rect x="${(i * kw).toFixed(2)}" y="0" width="${(kw - 0.4).toFixed(2)}" height="18" rx="0.6" fill="${inS(m) ? '#ffcf4a' : on(m) ? (sp ? '#b9ab8c' : '#f3dfae') : '#4a4236'}"/>`); i++; }
+  i = 0; for (let m = lo; m < hi; m++) { if (HB.isSharp(m)) continue; if (HB.isSharp(m + 1)) sh.push(`<rect x="${((i + 0.66) * kw).toFixed(2)}" y="0" width="${(kw * 0.62).toFixed(2)}" height="11" fill="${on(m + 1) ? '#5a4520' : '#1c1813'}"/>`); i++; }
+  // octave ticks C3..C8
+  for (let o = 0; o <= 5; o++) sh.push(`<text x="${(o * 7 * kw + 1).toFixed(1)}" y="27" font-size="6.5" fill="#a89878" font-family="monospace">C${o + 3}</text>`);
+  return `<svg viewBox="0 0 ${W} 29" width="100%" height="34" preserveAspectRatio="none">${sh.join('')}</svg>`;
+}
+// bell sizes grow toward the bass: three bells, scaled to the set's middle note
+function rangeBells(k) {
+  const [a, b] = RANGES[k], mid = (a + b) / 2, s = clamp(1.35 - (mid - 60) / 40, 0.55, 1.6);
+  return [0.75, 1, 0.75].map((f, i) => `<span class="rbI" style="--s:${(s * f).toFixed(2)}">${bellIcon(HB.MATERIALS[S.material].color, HB.MATERIALS[S.material].glass)}</span>`).join('');
+}
+// where the loaded song's melody lands with a bell set: "曲 G4–E6"
+function songSpanM(k) {
+  if (!song.notes.length) return null;
+  const ns = selectedNotes(song.selT); if (!ns.length) return null;
+  const sh = bestShift(ns, RANGES[k]); let lo = 999, hi = -999; for (const n of ns) { lo = Math.min(lo, n.n + sh); hi = Math.max(hi, n.n + sh); }
+  return [lo, hi];
+}
+function songSpan(k) { const r = songSpanM(k); return r ? `曲 ${HB.noteName(r[0])}–${HB.noteName(r[1])}` : ''; }
 function renderBellPick() {
   const el = $('#bellPick');
   el.innerHTML = `<div class="bpTitle">ベルの種類</div><div class="bpGrid">${Object.entries(HB.MATERIALS).map(([k, m]) =>
-    `<button data-mat="${k}" class="${S.material === k ? 'on' : ''}">${bellIcon(m.color, m.glass)}<span>${m.name.split('（')[0]}</span></button>`).join('')}</div>`;
+    `<button data-mat="${k}" class="${S.material === k ? 'on' : ''}">${bellIcon(m.color, m.glass)}<span>${m.name.split('（')[0]}</span></button>`).join('')}</div>
+    <div class="bpTitle" style="margin-top:12px">${song.notes.length ? `オクターブ（「${song.title}」をどの高さで鳴らすか）` : '音域（オクターブ）'}</div>
+    <div class="rpGrid">${RANGE_PICK.map(([k, nm, sp]) => {
+      const [a, b] = RANGES[k];
+      return `<button data-range="${k}" class="${S.range === k ? 'on' : ''}"><div class="rbRow">${rangeBells(k)}</div><b>${nm}</b><small>${songSpan(k) || sp + '・' + (b - a + 1) + '本'}</small>${rangeStrip(k)}</button>`; }).join('')}</div>`;
 }
 $('#bBell').onclick = () => { const el = $('#bellPick'); const open = !el.classList.contains('open'); if (open) renderBellPick(); el.classList.toggle('open', open); };
 $('#bellPick').addEventListener('click', e => {
+  const r = e.target.closest('[data-range]');
+  if (r) {
+    if (S.range !== r.dataset.range) {
+      S.range = r.dataset.range; saveLast();
+      const sel = document.querySelector('#ui [data-k="range"]'); if (sel) sel.value = S.range;
+      buildBells(); renderBellPick();
+      const p = RANGE_PICK.find(q => q[0] === S.range); flashToast(song.notes.length ? `「${song.title}」を${p[1]}で（${songSpan(S.range).replace('曲 ', '')}）` : `音域：${p[1]}（${p[2]}・${RANGES[S.range][1] - RANGES[S.range][0] + 1}本）`);
+    }
+    setTimeout(() => $('#bellPick').classList.remove('open'), 450);
+    return;
+  }
   const b = e.target.closest('[data-mat]'); if (!b) return;
   S.material = b.dataset.mat; saveLast();
   const sel = document.querySelector('#ui [data-k="material"]'); if (sel) sel.value = S.material;
@@ -2931,11 +3255,284 @@ $('#stTable').onclick = () => begin('table');
 $('#stSolo').onclick = () => begin('solo');
 $('#stSet').onclick = () => begin('settings');
 
+/* ---------- tutorial: short animated "videos" drawn in SVG (no video files) ----------
+   Each scene is a timeline: render(t) returns the SVG for time t, captions change by phase. */
+const TUT = (() => {
+  const W = 360, H = 300, gold = '#e7c27a', ink = '#f3ead8', dim = '#9a8c74';
+  const ease = x => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
+  const seg = (t, a, b) => ease((t - a) / (b - a));
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const NOTES = ['G5', 'A5', 'G5', 'E5', 'G5', 'A5', 'G5', 'E5'];
+  // ---- drawing helpers ----
+  const bell = (x, y, s, ang = 0, glow = 0, col = gold) => `<g transform="translate(${x} ${y}) rotate(${ang}) scale(${s})">
+      ${glow ? `<circle cx="0" cy="-30" r="${26 + glow * 10}" fill="rgba(255,215,94,${0.35 * glow})"/>` : ''}
+      <rect x="-4" y="0" width="8" height="26" rx="3" fill="#c0392b"/>
+      <rect x="-5" y="-3" width="10" height="5" rx="2" fill="#8a6a30"/>
+      <path d="M-10 -2 Q-16 -3 -16 -12 Q-16 -26 -18.5 -34 Q-21 -40 -25.5 -42 L25.5 -42 Q21 -40 18.5 -34 Q16 -26 16 -12 Q16 -3 10 -2 Z" fill="${col}" stroke="#8a6a30" stroke-width="1.2"/>
+      <path d="M-25 -42 Q0 -38 25 -42" fill="none" stroke="#fff3c8" stroke-width="1" opacity=".6"/>
+      <ellipse cx="0" cy="-43" rx="25" ry="5.5" fill="#6e5022" stroke="#8a6a30" stroke-width="1.2"/>
+      <ellipse cx="0" cy="-42.2" rx="20" ry="3.6" fill="#4a3516"/>
+      <path d="M-11 -32 Q-11.5 -18 -9 -7" stroke="#fff6d8" stroke-width="2" fill="none" opacity=".45" stroke-linecap="round"/></g>`;
+  const spark = (x, y, u) => u <= 0 || u >= 1 ? '' : [0, 1, 2, 3, 4, 5, 6, 7].map(i => {
+      const a = i / 8 * Math.PI * 2, r = 8 + u * 26;
+      return `<path d="M${x + Math.cos(a) * r} ${y + Math.sin(a) * r} l2 -5 l2 5 l5 1 l-5 2 l-2 5 l-2 -5 l-5 -2 z" fill="rgba(255,215,94,${1 - u})" />`; }).join('');
+  const finger = (x, y, press = 0, label = '') => `<g transform="translate(${x} ${y})">
+      ${press ? `<circle r="${14 + press * 10}" fill="none" stroke="rgba(255,255,255,${0.6 * (1 - press)})" stroke-width="2"/>` : ''}
+      <circle r="11" fill="rgba(255,255,255,.55)" stroke="#fff" stroke-width="2"/>${label ? `<text y="30" text-anchor="middle" font-size="11" fill="${ink}">${label}</text>` : ''}</g>`;
+  const phone = (x, y, w, h, rot, inner) => `<g transform="translate(${x} ${y}) rotate(${rot})">
+      <rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="12" fill="#0d0b09" stroke="#c9b48a" stroke-width="2"/>
+      <rect x="${-w / 2 + 5}" y="${-h / 2 + 9}" width="${w - 10}" height="${h - 18}" rx="6" fill="#1f1913"/>${inner}</g>`;
+  const noteTag = (x, y, txt, hl) => `<g transform="translate(${x} ${y})"><rect x="-26" y="-14" width="52" height="26" rx="13" fill="${hl ? 'rgba(255,215,94,.9)' : 'rgba(30,25,18,.9)'}" stroke="${gold}"/>
+      <text y="5" text-anchor="middle" font-size="14" font-weight="700" fill="${hl ? '#1a120a' : ink}" font-family="ui-monospace,monospace">${txt}</text></g>`;
+  const arrow = (x1, y1, x2, y2, col = gold, op = 1) => `<g opacity="${op}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="3" stroke-linecap="round"/>
+      <path d="M${x2} ${y2} l${-10 * Math.sign(x2 - x1 || 0.001)} -6 l0 12 z" fill="${col}" transform="rotate(${Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI - (x2 >= x1 ? 0 : 180)} ${x2} ${y2})"/></g>`;
+  const person = (x, y) => `<g transform="translate(${x} ${y})" fill="#3a3226" stroke="#6b5c44" stroke-width="1.5">
+      <circle cx="0" cy="-70" r="20"/><path d="M-22 -45 Q0 -55 22 -45 L28 40 L-28 40 Z"/></g>`;
+  // seen from straight above: the phone is a thin bar; it turns clockwise / counter-clockwise about the wrist
+  const topView = (cx, cy, ang, r = 44) => `<g transform="translate(${cx} ${cy})">
+      <circle r="${r}" fill="rgba(0,0,0,.35)" stroke="#4a4030"/>
+      <path d="M${-r * 0.78} ${-r * 0.5} A${r * 0.92} ${r * 0.92} 0 0 1 ${r * 0.78} ${-r * 0.5}" stroke="${gold}" stroke-width="2" fill="none"/><path d="M${r * 0.78} ${-r * 0.5} l-9 -2 l5 8 z" fill="${gold}"/>
+      <path d="M${r * 0.78} ${r * 0.5} A${r * 0.92} ${r * 0.92} 0 0 1 ${-r * 0.78} ${r * 0.5}" stroke="#8fa8ff" stroke-width="2" fill="none"/><path d="M${-r * 0.78} ${r * 0.5} l9 2 l-5 -8 z" fill="#8fa8ff"/>
+      <g transform="rotate(${ang})"><rect x="-22" y="-4" width="44" height="8" rx="3" fill="#0d0b09" stroke="#c9b48a" stroke-width="1.5"/><rect x="-20" y="-6" width="40" height="2" fill="#6fd3e8" opacity=".8"/></g>
+      <circle r="4" fill="#6b5c44"/>
+      <text y="${r + 14}" text-anchor="middle" font-size="10" fill="${dim}">真上から見たところ</text></g>`;
+  // front view of a phone turned about its long (vertical) axis: it narrows like a door opening
+  const yawPhone = (x, y, w, h, ang, inner) => `<g transform="translate(${x} ${y}) scale(${Math.max(0.12, Math.cos(ang * Math.PI / 180)).toFixed(3)} 1)">
+      <rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="12" fill="#0d0b09" stroke="#c9b48a" stroke-width="2"/>
+      <rect x="${-w / 2 + 5}" y="${-h / 2 + 9}" width="${w - 10}" height="${h - 18}" rx="6" fill="#1f1913"/>${inner}</g>`;
+  const label = (x, y, txt, size = 13, col = ink, anchor = 'middle') => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" fill="${col}" font-weight="600">${txt}</text>`;
+
+  /* the ringer seen from straight above, head toward you (bottom): forward = up the screen.
+     off: how far the phone is from its rest place (− = pulled toward you, + = pushed away); ang: turn of the wrist */
+  const topDown = (cx, cy, off, ang, sc = 1, arrows = '') => {
+    const py = cy - off * sc, hy = cy + 105 * sc, shy = hy - 18 * sc;
+    let o = `<g>`;
+    o += `<path d="M${cx - 46 * sc} ${shy + 22 * sc} Q${cx} ${shy - 14 * sc} ${cx + 46 * sc} ${shy + 22 * sc}" fill="#3a3226" stroke="#6b5c44" stroke-width="1.5"/>`;
+    // one hand: the right arm reaches forward; the hand holds the phone from below
+    o += `<path d="M${cx + 32 * sc} ${shy + 4 * sc} Q${cx + 22 * sc} ${(shy + py) / 2} ${cx + 2 * sc} ${py + 10 * sc}" stroke="#6b5c44" stroke-width="${10 * sc}" stroke-linecap="round" fill="none"/>
+      <circle cx="${cx + 1 * sc}" cy="${py + 9 * sc}" r="${7 * sc}" fill="#7a6a52"/>`;
+    o += `<circle cx="${cx}" cy="${hy}" r="${21 * sc}" fill="#4a3d2c" stroke="#6b5c44" stroke-width="1.5"/><path d="M${cx - 16 * sc} ${hy - 9 * sc} Q${cx} ${hy - 24 * sc} ${cx + 16 * sc} ${hy - 9 * sc}" fill="#2a2219"/>`;
+    o += `<g transform="translate(${cx} ${py}) rotate(${ang})"><rect x="${-24 * sc}" y="${-5 * sc}" width="${48 * sc}" height="${10 * sc}" rx="3" fill="#0d0b09" stroke="#c9b48a" stroke-width="1.5"/><rect x="${-22 * sc}" y="${4 * sc}" width="${44 * sc}" height="${2 * sc}" fill="#6fd3e8" opacity=".85"/></g>`;
+    o += arrows + `</g>`;
+    return o;
+  };
+  const upDown = (cx, cy, dir, sc = 1) => dir > 0
+    ? `<g>${arrow(cx + 48 * sc, cy + 30 * sc, cx + 48 * sc, cy - 30 * sc)}${label(cx + 48 * sc, cy + 48 * sc, '押し出す', 12, gold)}</g>`
+    : `<g>${arrow(cx + 48 * sc, cy - 30 * sc, cx + 48 * sc, cy + 30 * sc, '#8fa8ff')}${label(cx + 48 * sc, cy - 38 * sc, '引く', 12, '#8fa8ff')}</g>`;
+  const turnArcs = (cx, cy, r = 40) => `<path d="M${cx - r * 0.8} ${cy - r * 0.45} A${r} ${r} 0 0 1 ${cx + r * 0.8} ${cy - r * 0.45}" stroke="${gold}" stroke-width="2" fill="none"/><path d="M${cx + r * 0.8} ${cy - r * 0.45} l-9 -2 l5 8 z" fill="${gold}"/>
+      <path d="M${cx + r * 0.8} ${cy + r * 0.45} A${r} ${r} 0 0 1 ${cx - r * 0.8} ${cy + r * 0.45}" stroke="#8fa8ff" stroke-width="2" fill="none"/><path d="M${cx - r * 0.8} ${cy + r * 0.45} l9 2 l-5 -8 z" fill="#8fa8ff"/>`;
+  // one push: pull back (toward you), push away, come back; returns the offset and whether it rings now
+  const stroke = (t, a) => {
+    if (t < a || t > a + 1.8) return { off: 0, hit: 0, dir: 0 };
+    const back = seg(t, a, a + 0.6), fwd = seg(t, a + 0.65, a + 0.95), ret = seg(t, a + 1.1, a + 1.8);
+    const off = -28 * back + 70 * fwd - 42 * ret, hit = t > a + 0.85 && t < a + 1.5 ? (t - a - 0.85) / 0.65 : 0;
+    return { off, hit, dir: t < a + 0.62 ? -1 : t < a + 1.05 ? 1 : 0 };
+  };
+  const turnAt = (t, a, b) => {
+    if (t < a || t > b) return { ang: 0, hit: 0 };
+    const ang = 45 * Math.sin((t - a) * Math.PI * 1.2) * seg(t, a, a + 0.5), ph = ((t - a) * 1.2) % 1;
+    return { ang, hit: t > a + 0.4 ? Math.max(0, 1 - Math.min(Math.abs(ph - 0.25), Math.abs(ph - 0.75)) * 7) : 0 };
+  };
+
+  /* ---- scene 0: one bell, free play — choose the pitch on the keyboard, then push / turn ---- */
+  const s0 = { name: 'シングル：音を選んで鳴らす', dur: 13,
+    caps: [[0, '曲を選んでいないときは、画面の下に鍵盤が出ます'], [0.9, '① 鍵盤で音を選びます（センサー使用中は、選ぶだけで音は鳴りません）'], [2.1, '② スマホを手前に引いて、前へ押し出す → 選んだ音が鳴ります'],
+           [4, '別の音を選んで…'], [5.2, '引いて押し出す → その音が鳴ります'], [7, '③ 真上から見て時計回り・反時計回りに回す → 同じ音を何度でも鳴らせます'], [11.4, 'センサーを OFF にしたときは、鍵盤を押すだけで鳴ります']],
+    render(t) {
+      let out = '';
+      const pick = t < 4.3 ? 2 : 4, nm = ['C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5'][pick];
+      const tapA = t > 0.9 && t < 1.6 ? seg(t, 0.9, 1.3) : 0, tapB = t > 4 && t < 4.7 ? seg(t, 4, 4.4) : 0;
+      const a = stroke(t, 2.1), b = stroke(t, 5.2), tw = turnAt(t, 7, 11.2);
+      const hitK = t > 11.6 && t < 12.3 ? (t - 11.6) / 0.7 : 0;
+      const ringU = a.hit || b.hit || hitK, hit = ringU ? 1 - ringU : tw.hit;
+      let keysSvg = '';
+      for (let i = 0; i < 7; i++) keysSvg += `<rect x="${-54 + i * 15.4}" y="34" width="14.6" height="40" rx="2" fill="${i === pick && t > 1.1 ? '#ffd75e' : '#f3ead8'}"/>`;
+      [0, 1, 3, 4, 5].forEach(i => { keysSvg += `<rect x="${-54 + i * 15.4 + 10}" y="34" width="9.5" height="23" fill="#1a1510"/>`; });
+      out += phone(100, 150, 120, 200, 0, bell(0, -8, 0.65, 0, hit) + keysSvg);
+      out += spark(100, 112, ringU || (tw.hit > 0.25 ? 1 - tw.hit : 0));
+      out += noteTag(100, 36, t < 1.1 ? '—' : nm, hit > 0.3);
+      if (tapA) out += finger(100 - 54 + 2 * 15.4 + 7, 150 + 62, tapA);
+      if (tapB) out += finger(100 - 54 + 4 * 15.4 + 7, 150 + 62, tapB);
+      if (t > 11.6) out += finger(100 - 54 + 4 * 15.4 + 7, 150 + 62, seg(t, 11.5, 11.9));
+      const off = a.off + b.off, dir = a.dir || b.dir;
+      out += topDown(262, 130, off, tw.ang, 0.9, (dir ? upDown(262, 130, dir, 0.9) : '') + (t > 7 && t < 11.2 ? turnArcs(262, 130 - off * 0.9, 38) : ''));
+      out += label(262, 252, '真上から見たところ（頭が手前）', 10, dim);
+      return out;
+    } };
+
+  /* ---- scene 1: playing a song with the motion sensor ---- */
+  const s1 = { name: 'シングル：曲を演奏', dur: 13,
+    caps: [[0, '曲を選んだら、スマホをベルの持ち手のように縦に持ちます'], [1.3, '① いったん手前へ引いて…'], [2.0, '② 前へ押し出すと → 次の音が鳴ります'], [4.2, 'もう一度、引いて押し出す → また次の音へ'],
+           [6.6, '③ 真上から見て時計回り・反時計回りに手首を回す → いまの音がもう一度鳴ります（次へは進みません）'], [10, '回し続ければ同じ音を鳴らし続けて、長い音にできます']],
+    render(t) {
+      let out = '';
+      const a = stroke(t, 1.3), b = stroke(t, 4.2), tw = turnAt(t, 6.4, 13);
+      const n = t < 2.15 ? 0 : t < 5.05 ? 1 : 2, ringU = a.hit || b.hit, hit = ringU ? 1 - ringU : tw.hit;
+      out += phone(80, 140, 74, 130, 0, bell(0, 10, 0.62, 0, hit));
+      out += spark(80, 106, ringU || (tw.hit > 0.25 ? 1 - tw.hit : 0));
+      out += noteTag(80, 52, NOTES[n], hit > 0.3);
+      out += label(80, 232, '画面', 10, dim);
+      const off = a.off + b.off, dir = a.dir || b.dir;
+      out += topDown(240, 120, off, tw.ang, 1, (dir ? upDown(240, 120, dir) : '') + (t > 6.4 ? turnArcs(240, 120 - off, 42) : ''));
+      if (t > 6.4) out += label(240, 40, tw.ang > 0 ? '時計回り ↻' : '反時計回り ↺', 12, tw.ang > 0 ? gold : '#8fa8ff');
+      out += label(240, 264, '真上から見たところ（頭が手前）', 10, dim);
+      return out;
+    } };
+
+  /* ---- scene 2: one bell without the sensor (finger) ---- */
+  const s2 = { name: 'シングル：センサーなし', dur: 9,
+    caps: [[0, 'センサーを OFF にしたとき（PC など）は、画面のベルを指でつかみます'], [1.5, 'つかんだまま左右に振ると、クラッパーが当たって鳴ります'], [3.2, '振るたびに曲の次の音へ進みます'], [6.2, 'PC ではスペースキーでも鳴らせます']],
+    render(t) {
+      let out = '';
+      const sw = t < 1.5 ? 0 : Math.sin((t - 1.5) * Math.PI * 1.1), x = 180 + 55 * sw;
+      const ph = ((t - 1.5) * 1.1) % 1, hit = t > 1.7 ? Math.max(0, 1 - Math.min(Math.abs(ph - 0.25), Math.abs(ph - 0.75)) * 8) : 0;
+      const n = t < 1.7 ? 0 : 1 + Math.floor(((t - 1.7) * 1.1 + 0.25) * 2) % 7;
+      out += phone(180, 150, 220, 270, 0, '');
+      out += bell(x, 175, 1.15, -sw * 18, hit);
+      out += spark(x + sw * 10, 120, hit > 0.25 ? 1 - hit : 0);
+      out += finger(x, 196, t < 1.6 ? seg(t, 0.8, 1.5) : 0);
+      out += noteTag(180, 52, NOTES[n % 8], hit > 0.6);
+      if (t > 1.5 && t < 6) out += arrow(110, 248, 150, 248, gold, .8) + arrow(250, 248, 210, 248, gold, .8);
+      if (t > 6.2) out += `<g transform="translate(180 262)"><rect x="-60" y="-14" width="120" height="26" rx="6" fill="#2a241c" stroke="${gold}"/>${label(0, 4, 'Space', 13, ink)}</g>`;
+      return out;
+    } };
+
+  /* ---- scene 3: multi tap ---- */
+  const s3 = { name: 'マルチ', dur: 10,
+    caps: [[0, '台がピアノの鍵盤のように区切られています'], [0.9, '区画を押したまま、少し上へドラッグ → ベルを持ち上げます'], [2.4, '持ったまま素早く振って止める → 鳴ります'],
+           [4.4, '指の数だけ同時に持てます（指ごとに色が変わります）'], [7.6, '指を離すと、ベルは元の場所に戻ります']],
+    render(t) {
+      let out = '';
+      out += `<g transform="translate(180 150)"><rect x="-170" y="-95" width="340" height="190" rx="14" fill="#0d0b09" stroke="#c9b48a" stroke-width="2"/><rect x="-162" y="-87" width="324" height="174" rx="8" fill="#3a1414"/></g>`;
+      const cols = ['#f2a65a', '#6fd3e8'], keyW = 38, x0 = 30;
+      const f1 = { k: 2, t0: 0.9, t1: 7.6 }, f2 = { k: 5, t0: 4.4, t1: 7.6 };
+      for (let i = 0; i < 8; i++) {
+        const held = (i === f1.k && t > f1.t0 && t < f1.t1) ? 0 : (i === f2.k && t > f2.t0 && t < f2.t1) ? 1 : -1;
+        out += `<rect x="${x0 + i * keyW + 2}" y="150" width="${keyW - 4}" height="78" rx="4" fill="${held >= 0 ? cols[held] : '#f3ead8'}" opacity="${held >= 0 ? 0.9 : 0.75}"/>`;
+        out += label(x0 + i * keyW + keyW / 2, 222, ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'][i], 11, '#2a1f10');
+      }
+      for (let i = 0; i < 8; i++) {
+        let bx = x0 + i * keyW + keyW / 2, by = 140, ang = 0, glow = 0, sc = 0.55;
+        for (const [f, ci] of [[f1, 0], [f2, 1]]) {
+          if (i !== f.k || t < f.t0 || t > f.t1 + 0.4) continue;
+          const lift = seg(t, f.t0 + 0.3, f.t0 + 0.9) * (1 - seg(t, f.t1, f.t1 + 0.4));
+          const sh = t > f.t0 + 1.5 && t < f.t1 ? Math.sin((t - f.t0 - 1.5) * Math.PI * 2.2) : 0;
+          bx += sh * 16; by -= lift * 50; sc = 0.55 + lift * 0.15; ang = sh * 25;
+          const ph = ((t - f.t0 - 1.5) * 2.2) % 1; glow = t > f.t0 + 1.6 && t < f.t1 ? Math.max(0, 1 - Math.min(Math.abs(ph - 0.25), Math.abs(ph - 0.75)) * 8) : 0;
+          out += spark(bx, by - 26, glow > 0.3 ? 1 - glow : 0);
+          if (t < f.t1) out += finger(bx, by + 40 + lift * 10, t < f.t0 + 0.3 ? seg(t, f.t0 - 0.3, f.t0 + 0.3) : 0);
+        }
+        out += bell(bx, by, sc, ang, glow);
+      }
+      return out;
+    } };
+
+  /* ---- scene 4: choose a song and play ---- */
+  const s4 = { name: '曲を選んで演奏', dur: 13,
+    caps: [[0, '「♪ 曲演奏」（マルチでは「♪ 曲」）を押して曲を選びます'], [1.6, '季節ごとの曲や、MIDI・曲入力で作った曲から選べます'], [3.4, '選ぶと「どちらで演奏しますか？」— マルチは台のベルが自動で演奏、シングルは自分で振って演奏'],
+           [5.6, 'シングルを選ぶと、流れる楽譜を見ながら演奏できます'], [7.2, '押し出す（または振る）たびに楽譜が進みます。金色の線の音が次に鳴る音です'], [11.2, '終わったら「■ 終了」で鍵盤に戻ります']],
+    render(t) {
+      let out = phone(180, 150, 200, 286, 0, '');
+      const sx = 90, sy = 18;
+      // top buttons
+      const scr = (x, y, w, h, txt, hl, fs = 11) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${hl ? 'rgba(231,194,122,.35)' : '#2a241c'}" stroke="${hl ? gold : '#4a4030'}"/><text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle" font-size="${fs}" fill="${ink}">${txt}</text></g>`;
+      if (t < 5.6) {
+        out += scr(sx + 10, sy + 20, 52, 22, '📳 ON', false) + scr(sx + 68, sy + 20, 62, 22, '♪ 曲演奏', t > 0.9 && t < 1.6);
+        out += bell(180, 200, 0.9, 0);
+        if (t < 1.6) out += finger(sx + 99, sy + 50, seg(t, 0.6, 1.1));
+        if (t >= 1.5) {   // drawer
+          const dx = lerp(-200, 0, seg(t, 1.5, 1.9));
+          out += `<g transform="translate(${dx} 0)"><rect x="${sx + 5}" y="${sy + 14}" width="170" height="258" rx="8" fill="#16120d" stroke="#4a4030"/>`;
+          if (t < 3.4) {
+            ['きよしこの夜', 'ジングルベル', 'もろびとこぞりて', 'お正月', 'たなばたさま'].forEach((s, i) => { out += scr(sx + 14, sy + 30 + i * 34, 152, 28, s, i === 0 && t > 2.8, 12); });
+            if (t > 2.3) out += finger(sx + 90, sy + 60, seg(t, 2.4, 2.9));
+          } else {
+            out += label(sx + 90, sy + 44, 'きよしこの夜', 14, gold) + label(sx + 90, sy + 74, 'どちらで演奏しますか？', 11, gold);
+            out += scr(sx + 14, sy + 86, 152, 46, '▶ マルチで自動演奏', false, 12) + scr(sx + 14, sy + 140, 152, 46, '🔔 シングルで振って演奏', t > 4.8, 12);
+            if (t > 4.2) out += finger(sx + 90, sy + 168, seg(t, 4.3, 4.8));
+          }
+          out += '</g>';
+        }
+      } else {
+        // play view: staff scrolling, bell, note advancing
+        const tt = t - 5.6, s = tt < 1.4 ? -1 : (tt - 1.4) / 0.9, step = tt < 1.4 ? -1 : Math.min(7, Math.floor(s)), frac = tt < 1.4 ? 0 : s - Math.floor(s);
+        const pushU = tt >= 1.4 && Math.floor(s) <= 7 && frac < 0.3 ? frac / 0.3 : 0;
+        const pos = step < 0 ? -1 : Math.floor(s) > 7 ? 7 : step - 1 + ease(Math.min(1, frac * 3));
+        out += scr(sx + 10, sy + 20, 52, 22, '📳 ON', false) + scr(sx + 68, sy + 20, 62, 22, '♪ 曲演奏', false) + scr(sx + 136, sy + 20, 40, 22, '■ 終了', t > 11.2, 10);
+        out += label(180, sy + 78, step < 0 ? '♪' : NOTES[step], 26, ink);
+        const y0 = 150, gap = 8, px0 = sx + 56;
+        for (let i = 0; i < 5; i++) out += `<line x1="${sx + 6}" x2="${sx + 194}" y1="${y0 + i * gap}" y2="${y0 + i * gap}" stroke="rgba(243,234,216,.5)"/>`;
+        out += `<line x1="${px0}" x2="${px0}" y1="${y0 - 16}" y2="${y0 + 46}" stroke="${gold}" stroke-width="2"/>`;
+        const ys = { E5: y0 + gap * 0.5, G5: y0 - gap * 0.5, A5: y0 - gap, F5: y0 };
+        NOTES.forEach((nm, i) => {
+          const x = px0 + (i - pos) * 32; if (x < sx + 8 || x > sx + 192) return;
+          const cur = i === step, y = ys[nm] ?? y0, c = cur ? '#ffd75e' : i < step ? 'rgba(243,234,216,.35)' : ink;
+          out += `<ellipse cx="${x}" cy="${y}" rx="4.6" ry="3.4" transform="rotate(-20 ${x} ${y})" fill="${c}"/><line x1="${x + 4.2}" x2="${x + 4.2}" y1="${y}" y2="${y - 22}" stroke="${c}" stroke-width="1.3"/>`;
+        });
+        out += bell(180, 250, 0.75, 0, pushU ? 1 - pushU : 0);
+        if (pushU) out += spark(180, 222, pushU);
+        if (t > 11.2) out += finger(sx + 156, sy + 50, seg(t, 11.3, 11.8));
+      }
+      return out;
+    } };
+
+  const scenes = [s0, s1, s2, s3, s4];
+  let si = 0, t0 = 0, playing = true, raf = 0, pausedAt = 0;
+  function el(id) { return document.getElementById(id); }
+  function show(i) { si = (i + scenes.length) % scenes.length; t0 = performance.now(); pausedAt = 0; renderTabs(); }
+  function renderTabs() { el('tutTabs').innerHTML = scenes.map((s, i) => `<button data-ts="${i}" class="${i === si ? 'on' : ''}">${s.name}</button>`).join(''); }
+  function frame() {
+    const sc = scenes[si];
+    let t = ((playing ? performance.now() : pausedAt) - t0) / 1000;
+    if (t > sc.dur + 0.6) { show(si + 1); t = 0; }
+    el('tutSvg').innerHTML = sc.render(Math.min(t, sc.dur));
+    let cap = sc.caps[0][1]; for (const [a, c] of sc.caps) if (t >= a) cap = c;
+    el('tutCap').textContent = cap;
+    el('tutBar').style.width = Math.min(100, t / sc.dur * 100) + '%';
+    raf = requestAnimationFrame(frame);
+  }
+  function open(i = 0) {
+    el('tut').classList.add('open'); playing = true; el('tutPlay').textContent = '❚❚';
+    show(i); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+  }
+  function close() { el('tut').classList.remove('open'); cancelAnimationFrame(raf); }
+  el('tut').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) { if (e.target.id === 'tut') close(); return; }
+    if (b.dataset.ts !== undefined) show(+b.dataset.ts);
+    else if (b.id === 'tutClose') close();
+    else if (b.id === 'tutPrev') show(si - 1);
+    else if (b.id === 'tutNext') show(si + 1);
+    else if (b.id === 'tutPlay') {
+      if (playing) { pausedAt = performance.now(); playing = false; b.textContent = '▶'; }
+      else { t0 += performance.now() - pausedAt; playing = true; b.textContent = '❚❚'; }
+    }
+  });
+  return { open, close, W, H };
+})();
+$('#stTut').onclick = e => { e.stopPropagation(); TUT.open(0); };
+
 
 /* ---------- song input: tap the notes in order on a long keyboard, save / open "<title>ハンドベル演奏.json" ---------- */
 const CMP_LO = 48, CMP_HI = 108;                 // C3 .. C8
-const LENS = [[0.5, '♪ 8分', '8分'], [1, '♩ 4分', '4分'], [1.5, '♩. 付点4分', '付点4分'], [2, '2分', '2分'], [3, '付点2分', '付点2分'], [4, '全', '全']];
-const cmp = { title: '', bpm: 100, steps: [], len: 1, chord: false, sel: -1, built: false };
+const LENS = [[0.5, '8分'], [1, '4分'], [1.5, '付点4分'], [2, '2分'], [3, '付点2分'], [4, '全']];
+// note / rest symbols drawn as SVG (music fonts are missing on many phones)
+function noteIcon(len, rest, h = 26) {
+  const W = 18, H = 28, c = 'currentColor';
+  const dot = len === 1.5 || len === 3 || len === 0.75 ? `<circle cx="14.6" cy="20.5" r="1.5" fill="${c}"/>` : '';
+  let g;
+  if (rest) {
+    if (len >= 4) g = `<line x1="2" y1="9" x2="16" y2="9" stroke="${c}" stroke-width="1"/><rect x="5" y="9" width="8" height="3.4" fill="${c}"/>`;
+    else if (len >= 2) g = `<line x1="2" y1="14" x2="16" y2="14" stroke="${c}" stroke-width="1"/><rect x="5" y="10.6" width="8" height="3.4" fill="${c}"/>`;
+    else if (len >= 1) g = `<path d="M7 4 L11.5 9.5 L7.5 13.5 L11.5 18.5 Q6 17 8.5 23" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    else g = `<circle cx="7" cy="10" r="2.2" fill="${c}"/><path d="M7 12 Q10 12.5 12.5 9 L8 23" fill="none" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`;
+    return `<svg viewBox="0 0 ${W} ${H}" width="${h * W / H}" height="${h}">${g}${dot}</svg>`;
+  }
+  const hollow = len >= 2, head = `<ellipse cx="7" cy="21" rx="4.6" ry="3.3" transform="rotate(-22 7 21)" ${hollow ? `fill="none" stroke="${c}" stroke-width="1.7"` : `fill="${c}"`}/>`;
+  const stem = len < 4 ? `<line x1="11" y1="20.5" x2="11" y2="3" stroke="${c}" stroke-width="1.5"/>` : '';
+  const flag = len <= 0.5 ? `<path d="M11 3 Q12 8 17 10 Q15 13 15.5 16 Q14 11 11 9.5" fill="${c}"/>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}" width="${h * W / H}" height="${h}">${head}${stem}${flag}${dot}</svg>`;
+}
+const cmp = { title: '', bpm: 100, steps: [], len: 1, chord: false, sel: -1, built: false, playI: -1, listenTok: null };
 try { Object.assign(cmp, JSON.parse(localStorage.getItem('hblab.compose') || '{}')); } catch (e) {}
 const cmpSave = () => { try { localStorage.setItem('hblab.compose', JSON.stringify({ title: cmp.title, bpm: cmp.bpm, steps: cmp.steps, len: cmp.len })); } catch (e) {} };
 
@@ -2944,14 +3541,14 @@ function cmpBuild() {
   let h = '';
   for (let m = CMP_LO; m <= CMP_HI; m++) {
     const sh = HB.isSharp(m), inR = m >= m0 && m <= m1;
-    h += `<button data-m="${m}" class="${sh ? 'bk' : 'wk'}${inR ? ' in' : ''}">${sh ? '' : HB.noteName(m).replace(/\d+$/, '') + (m % 12 === 0 ? '<sub>' + (Math.floor(m / 12) - 1) + '</sub>' : '')}</button>`;
+    h += `<button data-m="${m}" class="${sh ? 'bk' : 'wk'}${inR ? ' in' : ''}${Math.floor(m / 12) % 2 ? ' alt' : ''}">${sh ? '' : HB.noteName(m).replace(/\d+$/, '') + (m % 12 === 0 ? '<sub>' + (Math.floor(m / 12) - 1) + '</sub>' : '')}</button>`;
   }
   $('#cmpKeys').innerHTML = h;
   // overview bar under the keyboard: one cell per octave, bright where the bells are
   { const [b0, b1] = bellRange(); let mh = '';
     for (let o = CMP_LO; o < CMP_HI; o += 12) mh += `<i class="${o + 11 >= b0 && o <= b1 ? 'in' : ''}">C${Math.floor(o / 12) - 1}</i>`;
     $('#cmpMap').innerHTML = mh; }
-  $('#cmpLens').innerHTML = LENS.map(([v, s, n]) => `<button data-len="${v}" class="${cmp.len === v ? 'on' : ''}" title="${n}音符">${s}<small>${n}</small></button>`).join('');
+  $('#cmpLens').innerHTML = LENS.map(([v, n]) => `<button data-len="${v}" class="${cmp.len === v ? 'on' : ''}" title="${n}音符" aria-label="${n}音符">${noteIcon(v, false, 26)}</button>`).join('');
   $('#cmpRange').textContent = `明るい鍵盤＝ベルのある音域 ${HB.noteName(m0)}–${HB.noteName(m1)}（暗い鍵盤はその高さの仮想ベルで鳴ります）`;
   cmp.built = true;
 }
@@ -2962,9 +3559,8 @@ function cmpRender() {
   const beats = cmp.steps.reduce((a, s) => a + s.len, 0);
   $('#cmpInfo').textContent = `${cmp.steps.length} 音・${beats} 拍・約 ${Math.round(beats * 60 / cmp.bpm)} 秒`;
   const lab = s => s.ms.length ? s.ms.map(m => HB.noteName(m)).join('・') : '休符';
-  const ls = v => v + '拍';
-  $('#cmpSeq').innerHTML = cmp.steps.map((s, i) => `<button data-i="${i}" class="${i === cmp.sel ? 'on' : ''}${s.ms.length ? '' : ' rest'}"><b>${lab(s)}</b><i>${ls(s.len)}</i></button>`).join('') || '<div class="note">下の鍵盤を押すと、押した順に音が並びます。</div>';
-  const sq = $('#cmpSeq'); sq.scrollLeft = sq.scrollWidth;
+  $('#cmpSeq').innerHTML = cmp.steps.map((s, i) => `<button data-i="${i}" class="${i === cmp.sel ? 'on' : ''}${s.ms.length ? '' : ' rest'}${i === cmp.playI ? ' pl' : ''}" title="${s.len}拍"><i>${noteIcon(s.len, !s.ms.length, 22)}</i><b>${s.ms.length ? lab(s) : '休'}</b></button>`).join('') || '<div class="note">下の鍵盤を押すと、押した順に音が並びます。</div>';
+  const sq = $('#cmpSeq'); if (!cmp.listenTok) sq.scrollTop = sq.scrollHeight;
 }
 function cmpPreview(m) {
   initAudio();
@@ -3003,6 +3599,7 @@ $('#cmpBar').addEventListener('click', e => {
     undo: () => { if (cmp.sel >= 0) { cmp.steps.splice(cmp.sel, 1); cmp.sel = -1; } else cmp.steps.pop(); },
     clear: () => { if (a.dataset.armed) { cmp.steps = []; cmp.sel = -1; a.dataset.armed = ''; a.textContent = '全部消す'; } else { a.dataset.armed = '1'; a.textContent = 'もう一度で消去'; setTimeout(() => { a.dataset.armed = ''; a.textContent = '全部消す'; }, 2500); return; } },
     play: () => cmpPlay(),
+    listen: () => cmpListen(),
     save: () => cmpExport(),
     open: () => $('#cmpFile').click(),
     fromSong: () => cmpFromSong(),
@@ -3022,7 +3619,7 @@ function cmpPlay() {
   closeCompose();
   guide.on = true;
   loadSong(cmpToData(), title, `曲入力・${cmp.steps.length}音・♩=${cmp.bpm}`, 'compose');
-  song.shift = 0; for (const n of player.list) { n.m = foldNote(n.n); n.mt = trueNote(n.n); } remapGroups(solo); remapGroups(guide); renderSongs(); updateBar(); guideHud();
+  song.shift = song.autoShift = 0; for (const n of player.list) { n.m = foldNote(n.n); n.mt = trueNote(n.n); } remapGroups(solo); remapGroups(guide); renderSongs(); updateBar(); guideHud();
   if (MODE === 'solo') soloGo(); else flashToast('光る区画をタップして演奏、▶ で自動演奏');
 }
 // the current song -> editable steps (melody channel)
@@ -3070,7 +3667,7 @@ function openCompose() {
     cmpSyncThumb();
   }, 60);
 }
-function closeCompose() { $('#compose').classList.remove('open'); }
+function closeCompose() { if (cmp.listenTok) cmpListenStop(); $('#compose').classList.remove('open'); }
 $('#bComp').onclick = () => { initAudio(); openCompose(); };
 
 // open a "…ハンドベル演奏.json" straight from the song list
@@ -3113,6 +3710,34 @@ addEventListener('resize', () => { if ($('#compose').classList.contains('open'))
   tr.addEventListener('pointerup', end); tr.addEventListener('pointercancel', end);
 })();
 
+// audition in the editor: plays the steps at the set tempo, from the selected step (or the start), lighting each one
+function cmpListen() {
+  if (cmp.listenTok) { cmpListenStop(); return; }
+  if (!cmp.steps.length) { flashToast('まだ音が入っていません'); return; }
+  initAudio();
+  const tok = cmp.listenTok = {}, spb = 60 / cmp.bpm;
+  let i = cmp.sel >= 0 ? cmp.sel : 0;
+  $('#cmpListen').textContent = '■ 止める';
+  const step = () => {
+    if (cmp.listenTok !== tok) return;
+    if (i >= cmp.steps.length) { cmpListenStop(); return; }
+    const s = cmp.steps[i]; cmp.playI = i;
+    for (const m of s.ms) {
+      if (MODE === 'solo') strikeSolo([m], 1.1);
+      else { const b = bellOf(m); if (b) autoRing(b, 1.3, s.len * spb * 0.95, { quiet: true }); else { const vb = ringPitch(m, 1.3, 1, { quiet: true }); vb.autoUntil = now() + s.len * spb * 0.95; } }
+    }
+    cmpRender();
+    const el = $('#cmpSeq').querySelector(`[data-i="${i}"]`); el && el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    i++; cmp.listenT = setTimeout(step, s.len * spb * 1000);
+  };
+  step();
+}
+function cmpListenStop() {
+  clearTimeout(cmp.listenT); cmp.listenTok = null; cmp.playI = -1;
+  const b = $('#cmpListen'); if (b) b.textContent = '♪ 試聴';
+  cmpRender();
+}
+
 
 /* ---------- readout / chips / modes ---------- */
 function updateReadout() {
@@ -3128,13 +3753,14 @@ function updateReadout() {
 }
 function updateChips() {
   for (const h of Object.values(hands)) {
+    if (!document.getElementById('h' + h.k)) continue;
     $('#h' + h.k).textContent = h.bell ? h.bell.model.name : '—';
     $('#chip' + h.k).classList.toggle('has', !!h.bell);
   }
 }
 $('#hands').addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
-  const h = hands[t.dataset.h]; if (!h.bell) return;
+  const h = hands[t.dataset.h]; if (!h || !h.bell) return;
   initAudio();
   if (t.dataset.a === 'damp') { if (h.bell.lifted) shoulderDamp(h.bell); else setDamp(h.bell, TABLE_TD); }
   else release(h, TABLE_TD);
@@ -3278,7 +3904,7 @@ const MAT_OPTS = Object.entries(HB.MATERIALS).map(([k, m]) => [k, m.name]);
 const UI = [
   { sec: 'プリセット', id: 'preset', custom: renderPresetBox },
   { sec: 'ベルのセット', items: [
-    { k: 'range', t: 'select', label: '音域（本数）', opts: [['1oct', '1オクターブ C5–C6（13本）'], ['2oct', '2オクターブ C5–C7（25本）'], ['3oct', '3オクターブ C4–C7（37本）'], ['5oct', '5オクターブ C3–C8（61本）']], rebuild: true },
+    { k: 'range', t: 'select', label: '音域（本数）', opts: [['1oct', '1オクターブ C5–C6（13本）'], ['lo2', '低音 2オクターブ C3–C5（25本）'], ['mid2', '中音 2オクターブ C4–C6（25本）'], ['2oct', '高音 2オクターブ C5–C7（25本・標準）'], ['3oct', '3オクターブ C4–C7（37本）'], ['5oct', '5オクターブ C3–C8（61本）']], rebuild: true },
     { k: 'a4', t: 'range', label: '基準ピッチ A4', min: 430, max: 446, step: 0.5, fmt: v => v + ' Hz', rebuild: true },
     { k: 'temp', t: 'range', label: '温度', min: 0, max: 40, step: 1, fmt: v => v + ' ℃', rebuild: true, desc: '温まると金属が柔らかくなり、わずかに音程が下がります。' }]},
   { sec: 'ベル', items: [
@@ -3298,9 +3924,10 @@ const UI = [
     { k: 'flam', t: 'check', label: '二度打ちをまとめる（75 ms 以内の弱い2打目）', desc: '勢いよく振り出すと、振り出しと止めでクラッパーが2回当たります。オフにすると物理のまま鳴らします。' },
     { k: 'tapRing', t: 'check', label: 'タップだけで鳴らす（自動ストローク）' },
     { k: 'autoStr', t: 'seg', label: '自動ストローク・キーボードの強さ', opts: [[0, '弱'], [1, 'ふつう'], [2, '強']] }]},
-  { sec: '1本ベルモード（スマホを振る）', id: 'solo', items: [
-    { k: 'soloStaff', t: 'check', label: '曲のとき、流れる五線譜を表示する' },
-    { k: 'soloDamp', t: 'select', label: '次の音へ進むとき、前の音を', desc: 'センサーの感度は1本モードの「📳 センサー設定」ボタンから（弱・中・強、軸ごとの調整）。', opts: [['short', '軽く押さえる（0.35 秒で減衰）'], ['stop', 'すぐ止める'], ['lv', '止めない（重ねて響かせる）']] }]},
+  { sec: 'シングルベルモード（スマホを振る）', id: 'solo', items: [
+    { k: 'soloGesture', t: 'select', label: 'センサーでの演奏のしかた', desc: '「押し出し」では、スマホを一度引いてから前へ押し出すと次の音、手首を回すと今の音が鳴ります。手首を回して音を伸ばしても、次の音へ進んでしまいません。強さの調整は「📳 センサー設定」から。', opts: [['push', '前へ押し出す＝次の音／手首を回す＝今の音'], ['swing', '振るたびに次の音（これまでの方式）']] },
+    { k: 'soloStaff', t: 'select', label: '曲のときの流れる譜面', desc: '音符の長さがはっきりしない曲（手で弾いて録った MIDI など）は、自動でピアノロールにします。', opts: [['auto', '自動（五線譜／ピアノロール）'], ['staff', 'いつも五線譜'], ['roll', 'いつもピアノロール'], ['off', '表示しない']] },
+    { k: 'soloDamp', t: 'select', label: '次の音へ進むとき、前の音を', desc: 'センサーの感度はシングルモードの「📳 センサー設定」ボタンから（弱・中・強、軸ごとの調整）。', opts: [['short', '軽く押さえる（0.35 秒で減衰）'], ['stop', 'すぐ止める'], ['lv', '止めない（重ねて響かせる）']] }]},
   { sec: '見た目', id: 'look', items: [
     { k: 'theme', t: 'select', label: 'テーマ（持ち手の色・飾り・エフェクト）', opts: [['auto', '季節に合わせる（自動）'], ...Object.entries(THEMES).map(([k, v]) => [k, v.name])], theme: true },
     { k: 'fx', t: 'check', label: '星・雪・花びらなどのエフェクト' }]},
@@ -3308,6 +3935,7 @@ const UI = [
     { k: 'venue', t: 'select', label: '会場', opts: Object.entries(HB.VENUES).map(([k, v]) => [k, v.name + (v.rt ? `（残響 ${v.rt} s）` : '')]), venue: true },
     { k: 'out', t: 'seg', label: '出力', opts: [['speaker', 'スピーカー'], ['binaural', 'バイノーラル（ヘッドホン）']], venue: true, desc: 'バイノーラルは左右の耳への到達時間差と頭の陰（高い音ほど強く遮られる）を計算します。ヘッドホンで聴いてください。' },
     { k: 'listen', t: 'select', label: '聴く位置', opts: Object.entries(LISTEN).map(([k, v]) => [k, v.name]), venue: true, desc: '距離で直接音と残響の比、空気による高音の吸収、左右の聞こえ方、ベルの口の向きによる音色の変化が変わります。' },
+    { k: 'balance', t: 'select', label: '音の高さごとの音量バランス', desc: '実物のハンドベルは大きい（低い）ベルほど大きく鳴ります。「そろえる」では、どの高さも同じくらいの大きさに聞こえるように調整します。', opts: [['1', 'そろえる（聞こえの大きさを均一に）'], ['0.6', 'ほどほど'], ['0', '自然（実物どおり・低いほど大きい）']] },
     { k: 'volume', t: 'range', label: '音量', min: 0, max: 1.5, step: 0.01, fmt: v => (+v).toFixed(2), master: true },
     { k: 'limiter', t: 'check', label: 'リミッター（再生のみ・割れ防止）', master: true }]},
   { sec: 'コンプレッサー', id: 'comp', items: [
@@ -3324,15 +3952,15 @@ const UI = [
     { k: 'playRate', t: 'select', label: '再生のサンプルレート', opts: [['auto', '自動（端末の標準）'], ['48000', '48 kHz'], ['96000', '96 kHz'], ['192000', '192 kHz']], reaudio: true }]},
   { sec: '🩺 プチプチ（音切れ）の監視', id: 'glitch', custom: () => '<div id="glBox"></div>' },
   { sec: '固有モード（部分音）', id: 'modes', custom: () => '<div id="modesBox"></div>' },
-  { sec: '使い方', custom: () => `<div class="note help">
-    <p><b>テーブル</b>：真上から見た台が鍵盤のように区切られています（手前の長い区画＝幹音、奥の短い区画＝♯）。区画を押したまま少しドラッグするとベルが持ち上がり、指についてきます。</p>
+  { sec: '使い方', custom: () => `<div class="row"><button class="btn primary" id="pTut">▶ 使い方を動画で見る</button></div><div class="note help">
+    <p><b>マルチ</b>：真上から見た台が鍵盤のように区切られています（手前の長い区画＝幹音、奥の短い区画＝♯）。区画を押したまま少しドラッグするとベルが持ち上がり、指についてきます。</p>
     <p><b>鳴らす</b>：持ち上げたまま<b>すばやく振って止める</b>か、左右に揺らします。中のクラッパーは一つの面でしか振れないので、手首を返すように振る向きへその面が向きます。ゆっくり動かしても鳴りません。</p>
     <p><b>置く</b>：指を離すとベルは元の場所に戻ります（設定により止める／L.V.）。持っているベルの区画を別の指で押すと、肩に当てて押さえます。</p>
-    <p><b>左手・右手</b>：画面の右半分で触れると右手、左半分で触れると左手。その手がふさがっていれば反対の手で取ります。</p>
+    <p><b>マルチタップ</b>：指の数だけ同時にベルを持てます（画面が数えられるタッチの数まで）。持っている指ごとに区画の色が変わります。</p>
     <p><b>曲</b>：下の「♪ 曲」から季節の曲や MIDI ファイルを選びます。▶ で自動演奏。自動演奏しないときは次に鳴らすベルの区画が光るので、タップ（またはドラッグして振る）すると先へ進みます。下の oct・♭♯ でオクターブとキーを変えられます。</p>
     <p><b>ベルの種類</b>：左上の「🔔 ベル」から素材をアイコンで選べます。</p>
-    <p><b>1本</b>：スマホをハンドベルの持ち手に見立てて振ります。振るたびに次の音へ進みます。丸い「伸ばす」ボタンを押しながら振ると、まず次の音へ進み、押している間はその音のまま振るたびに振りの強さどおりに鳴らします（長い音符の前で押しておきます）（ボタンはドラッグで好きな場所へ。PC は Shift）。PC ではキーボードで音を選べます：下の段 Z〜/ と上の段 Q〜] が白鍵（C キー＝C4、E キー＝C5。↑↓ でオクターブを上げ下げ）、その上の段が黒鍵。音が変わるだけなので、振るかスペースで鳴らします。曲を選んでおくと、振るたびに次の音符へ進みます。センサーが使えない環境では画面のベルを指で振ります。</p>
-    <p><b>PC</b>：クリックも画面の左半分＝左手・右半分＝右手。キーボード <kbd>Z S X D C V G B H N J M ,</kbd> と <kbd>Q 2 W 3 E R 5 T 6 Y 7 U I</kbd> で自動ストローク、<kbd>[</kbd> <kbd>]</kbd> でオクターブ移動、<kbd>Space</kbd> ですべて押さえる（1本モードでは1回振る）。ホイールで拡大縮小。</p>
+    <p><b>シングル</b>：スマホをハンドベルの持ち手に見立てて振ります。振るたびに次の音へ進みます。丸い「伸ばす」ボタンを押しながら振ると、まず次の音へ進み、押している間はその音のまま振るたびに振りの強さどおりに鳴らします（長い音符の前で押しておきます）（ボタンはドラッグで好きな場所へ。PC は Shift）。PC ではキーボードで音を選べます：下の段 Z〜/ と上の段 Q〜] が白鍵（C キー＝C4、E キー＝C5。↑↓ でオクターブを上げ下げ）、その上の段が黒鍵。音が変わるだけなので、振るかスペースで鳴らします。曲を選んでおくと、振るたびに次の音符へ進みます。センサーが使えない環境では画面のベルを指で振ります。</p>
+    <p><b>PC</b>：クリックで区画を押してドラッグするとベルを持ち上げます（タッチでは指の数だけ同時に持てます）。キーボード <kbd>Z S X D C V G B H N J M ,</kbd> と <kbd>Q 2 W 3 E R 5 T 6 Y 7 U I</kbd> で自動ストローク、<kbd>[</kbd> <kbd>]</kbd> でオクターブ移動、<kbd>Space</kbd> ですべて押さえる（シングルモードでは1回振る）。ホイールで拡大縮小。</p>
     <p>ベルの寸法・重さ・クラッパーの寸法と高次の部分音は、このシミュレーターでの推定です。</p></div>` }
 ];
 function ctlHTML(c) {
@@ -3481,7 +4109,7 @@ $('#bPanel').onclick = () => openPanel();
 $('#bClose').onclick = () => $('#panel').classList.remove('open');
 $('#bDamp').onclick = () => { initAudio(); dampAll(); };
 $('#bFit').onclick = () => {
-  if (S.viewLock || MODE === 'solo') { flashToast(MODE === 'solo' ? '1本モードです' : '視点を固定中です'); return; }
+  if (S.viewLock || MODE === 'solo') { flashToast(MODE === 'solo' ? 'シングルモードです' : '視点を固定中です'); return; }
   const f = fitDist(), mid = (tableSpan[0] + tableSpan[1]) / 2;
   if (Math.abs(cam.dist - f) < 0.05 && Math.abs(cam.x - mid) < 0.02) { cam.dist = f * 0.6; } else { cam.dist = f; cam.x = mid; }
 };
@@ -3520,8 +4148,10 @@ $('#stFull').checked = matchMedia('(pointer:coarse)').matches;
 hintSeen();
 requestAnimationFrame(frame);
 window.HBLAB = { scene, renderer, camera, S, get bells() { return bells; }, hands, cam, strike, autoRing, exportRec, rec, song, player, solo, setMode, loadSong, keyAt, planeHit, tablePlane, get MODE() { return MODE; }, get ctx() { return ctx; } };
-Object.assign(window.HBLAB, { gl, glitchStats, sendQuality, vbells, ringPitch, transpose, playerList: () => player.list, startPlayer });
+Object.assign(window.HBLAB, { balanceGain, onMotion, soloPush, staff, gl, glitchStats, sendQuality, vbells, ringPitch, transpose, playerList: () => player.list, startPlayer });
+document.addEventListener('click', e => { if (e.target.id === 'pTut') TUT.open(0); });
 })();
+
 
 
 </script>
