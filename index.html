@@ -257,9 +257,10 @@ body.solo #quick{display:none}
 .ppBtn .ppI{font-size:24px;width:30px;text-align:center;flex:none;color:var(--gold)}
 .ppBtn .ppT{display:flex;flex-direction:column;gap:3px}.ppBtn b{font-size:16px}.ppBtn small{font-size:11.5px;color:var(--dim);line-height:1.35}
 #soSensor{display:inline-flex;align-items:center;gap:7px;touch-action:none}
-#soSensor .sw{position:relative;width:34px;height:18px;border-radius:9px;background:#3a3226;border:1px solid #5a4d38;flex:none;transition:background .15s}
-#soSensor .sw i{position:absolute;top:1px;left:1px;width:14px;height:14px;border-radius:50%;background:#bfb29a;transition:left .15s,background .15s}
-#soSensor.on .sw{background:#7a6230;border-color:var(--gold)}#soSensor.on .sw i{left:17px;background:#ffd75e}
+#soSensor .sw{position:relative;width:68px;height:22px;border-radius:11px;background:#3a3226;border:1px solid #5a4d38;flex:none;transition:background .15s}
+#soSensor .sw i{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#bfb29a;transition:left .15s,background .15s}
+#soSensor.on .sw{background:#7a6230;border-color:var(--gold)}#soSensor.on .sw i{left:48px;background:#ffd75e}
+#soSensor .sw::after{content:'OFF';position:absolute;right:7px;top:3px;font-size:10px;color:#a8987c;font-weight:700}#soSensor.on .sw::after{content:'ON';left:8px;right:auto;color:#1a120a}
 #soSensor.drag .sw{outline:2px solid rgba(255,215,94,.5)}
 #spGest button{line-height:1.25;padding:7px 6px;font-size:12.5px}#spGest small{font-size:10.5px;color:var(--dim)}
 #sensPop .spPush{position:relative}#sensPop .spPush u{position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:#ffd75e;text-decoration:none}
@@ -1135,11 +1136,11 @@ const now = () => performance.now() / 1000;
 const DEFAULTS = {
   range: '2oct', a4: 440, temp: 20, material: 'bronze', tuned: '1', sizeScale: 1, asym: 0.6, tuneErr: 1, seed: 1,
   hard: 0.5, aTh: 40, gain: 1.8, handW: 90, rel: 'ring', tapRing: false, autoStr: 1, flam: true,
-  venue: 'hall', listen: 'front', audDist: 'front', out: 'speaker', volume: 0.8, limiter: true, playRate: 'auto', glAuto: true, pcOct: 12, soloStaff: 'auto', balance: '1', soloGesture: 'push', pushTh: 9, rotTh: 220, glLevel: 0, glSmooth: false,
+  venue: 'hall', listen: 'front', audDist: 'front', out: 'speaker', volume: 0.8, limiter: true, playRate: 'auto', glAuto: true, pcOct: 12, soloStaff: 'auto', balance: '1', soloGesture: 'push', pushTh: 9, pushV: 0.45, tiltTh: 200, rotTh: 220, glLevel: 0, glSmooth: false,
   comp: false, compThr: -24, compRatio: 3, compAtk: 10, compRel: 250, compKnee: 6, compMakeup: 3, compExport: true,
   viewLock: false, theme: 'auto', fx: true,
   strokeGap: 0.25, retWin: 0.5, sensPreset: 'low', sensAll: 1.0, sensX: 1, sensY: 0.4, sensZ: 0.7, sensDz: 3.5, soloDamp: 'short', songSpeed: 1, autoLV: false,
-  buffer: matchMedia('(pointer:coarse)').matches ? 'balanced' : 'interactive',
+  buffer: 'balanced',
   fmt: 'flac', outRate: 96000, normalize: true
 };
 const RANGES = { '1oct': [72, 84], 'lo2': [48, 72], 'mid2': [60, 84], '2oct': [72, 96], '3oct': [60, 96], '5oct': [48, 108] };
@@ -1163,6 +1164,8 @@ const BUILTIN = {
 };
 let S = Object.assign({}, DEFAULTS);
 try { Object.assign(S, JSON.parse(localStorage.getItem('hblab.last') || '{}')); } catch (e) {}
+S.out = 'speaker';                 // every launch starts on the speaker output (binaural is chosen each time)
+S.buffer = 'balanced';             // ...and on the middle playback buffer (the crackle guard may raise it during a session)
 if (S.soloStaff === true) S.soloStaff = 'auto'; else if (S.soloStaff === false) S.soloStaff = 'off';
 if (!S.sensMig) { S.sensPreset = 'low'; S.sensMig = 1; }   // the sensor starts at "弱" (one-time switch for earlier saves)
 const saveLast = () => { try { localStorage.setItem('hblab.last', JSON.stringify(S)); } catch (e) {} };
@@ -2527,7 +2530,7 @@ function soloTurn(v, wall) {
   if (soKeyDown.size || t < (solo.keyGuard || 0)) return;
   solo.sst.psv = (solo.sst.psv || 0) + 8 * v * wall;       // the clapper swings with the turn (picture only)
   if (solo.free || !song.notes.length || !solo.groups.length) { strikeSolo([solo.pitch], v); return; }
-  if (solo.gi < 0) { if (t - (solo.hintT || 0) > 3) { solo.hintT = t; flashToast('前へ押し出すと最初の音が鳴ります（手首を回すといまの音）'); } return; }
+  if (solo.gi < 0) { if (t - (solo.hintT || 0) > 3) { solo.hintT = t; flashToast(S.soloGesture === 'tilt' ? '前へ倒すと最初の音が鳴ります（手首を回すといまの音）' : '前へ押し出すと最初の音が鳴ります（手首を回すといまの音）'); } return; }
   solo.shakeT = t; strikeSolo(gNotes(solo.groups[solo.gi]), v); soloHud();
 }
 function soloKey() { initAudio(); soloHit([1.3, 1.9, 2.6][S.autoStr] || 1.9, 1); solo.sst.psv = 14; }
@@ -2542,14 +2545,14 @@ function soloHud() {
   if (!hasSong || solo.free) {
     $('#soNote').textContent = HB.noteName(solo.pitch);
     const pm = solo.sensor.got && S.soloGesture !== 'swing';
-    $('#soNext').textContent = hasSong ? '鍵盤で音を選んで振ってください' : pm ? '曲を選ぶと、前へ押し出すたびに次の音へ進みます' : '曲を選ぶと、振るたびに次の音へ進みます';
+    $('#soNext').textContent = hasSong ? '鍵盤で音を選んで振ってください' : pm ? (S.soloGesture === 'tilt' ? '曲を選ぶと、前へ倒すたびに次の音へ進みます' : '曲を選ぶと、前へ押し出すたびに次の音へ進みます') : '曲を選ぶと、振るたびに次の音へ進みます';
     $('#soSeek').style.display = 'none'; $('#soKeys').style.display = ''; paintSoloKeys();
     $('#soHold').style.display = 'none'; solo.hold = false;
   } else {
     $('#soKeys').style.display = 'none'; $('#soSeek').style.display = '';
     $('#soHold').style.display = ''; $('#soHold').place();
     $('#soNote').textContent = i >= 0 ? names(gNotes(g[i])) : '♪';
-    $('#soNext').textContent = (i < 0 ? (solo.sensor.got && S.soloGesture !== 'swing' ? '前へ押し出すと始まります：' : '振ると始まります：') : '次：') + g.slice(i + 1, i + 7).map(q => names(gNotes(q))).join('  ') + (i + 7 < g.length ? ' …' : '');
+    $('#soNext').textContent = (i < 0 ? (solo.sensor.got && S.soloGesture !== 'swing' ? (S.soloGesture === 'tilt' ? '前へ倒すと始まります：' : '前へ押し出すと始まります：') : '振ると始まります：') : '次：') + g.slice(i + 1, i + 7).map(q => names(gNotes(q))).join('  ') + (i + 7 < g.length ? ' …' : '');
     $('#soProg').textContent = `${song.title}　${Math.max(0, i + 1)} / ${g.length}　${xposeLabel()}` + (solo.done ? '　おしまい' : '');
     $('#soFill').style.width = (100 * Math.max(0, i + 1) / g.length) + '%';
   }
@@ -2558,9 +2561,9 @@ function soloHud() {
 // phone sensors. The clapper can swing left-right (screen plane) and front-back (toward the screen);
 // how much each axis counts, a dead zone against hand tremor, and an overall gain are set in the sensor panel.
 const SENS_PRESETS = {
-  low:  { name: '弱', sensAll: 1.0, sensX: 1, sensY: 0.4, sensZ: 0.7, sensDz: 3.5, strokeGap: 0.25, retWin: 0.5, pushTh: 9, rotTh: 220 },
-  mid:  { name: '中', sensAll: 1.5, sensX: 1, sensY: 0.5, sensZ: 0.8, sensDz: 2.0, strokeGap: 0.2, retWin: 0.45, pushTh: 6.5, rotTh: 160 },
-  high: { name: '強', sensAll: 2.2, sensX: 1, sensY: 0.6, sensZ: 1.0, sensDz: 1.0, strokeGap: 0.15, retWin: 0.42, pushTh: 4.5, rotTh: 110 }
+  low:  { name: '弱', sensAll: 1.0, sensX: 1, sensY: 0.4, sensZ: 0.7, sensDz: 3.5, strokeGap: 0.25, retWin: 0.5, pushTh: 9, pushV: 0.45, tiltTh: 200, rotTh: 220 },
+  mid:  { name: '中', sensAll: 1.5, sensX: 1, sensY: 0.5, sensZ: 0.8, sensDz: 2.0, strokeGap: 0.2, retWin: 0.45, pushTh: 6.5, pushV: 0.32, tiltTh: 150, rotTh: 160 },
+  high: { name: '強', sensAll: 2.2, sensX: 1, sensY: 0.6, sensZ: 1.0, sensDz: 1.0, strokeGap: 0.15, retWin: 0.42, pushTh: 4.5, pushV: 0.22, tiltTh: 105, rotTh: 110 }
 };
 if (SENS_PRESETS[S.sensPreset]) Object.assign(S, SENS_PRESETS[S.sensPreset]);   // a chosen preset always applies in full
 const dz = (d, z) => Math.sign(d) * Math.max(0, Math.abs(d) - z);
@@ -2586,34 +2589,60 @@ function onMotion(e) {
     if (S.sensZ > 0) HB.stepSolo(solo.sstZ, pz + (ez - pz) * u, Math.max(Math.abs(y), Math.abs(axial)) * Math.sign(y || 1), (pb + (wb - pb) * u) * S.sensZ, h, cfg, (v, w) => soloHit(v, w * 2, true));
   }
   sn.f = [ex, ey, ez]; sn.w = wa; sn.wb = wb;
-  // push detector (「押し出し」mode): a forward thrust of the phone, away from you, plays the NEXT note.
-  // The pull back before it ends with the same forward kick, so 引いて→押し出す is one trigger.
-  // Turning the wrist hardly moves the phone along its screen normal, so it never counts as a push.
+  // NEXT-note detectors (modes 'push' / 'tilt') and the wrist-turn detector (rings the note you are on).
+  // push: the forward VELOCITY of the phone (its forward acceleration integrated; reset to 0 whenever it is at rest).
+  //   Pulling the phone toward you and stopping only brings the velocity back to 0, so a pull never plays a note;
+  //   only a real movement away from you does.
+  // tilt: the top of the phone tipping away from you (a quick forward flick of the wrist), from the rotation rate.
+  //   Which sign of the rate is "forward" is learnt from how gravity moves across the screen.
   {
     const la = e.acceleration;                              // gravity already removed by the phone, when it can
     let lx, ly, lz;
     if (la && la.z !== null && la.z !== undefined) { lx = la.x; ly = la.y; lz = la.z; if (IOS) { lx = -lx; ly = -ly; lz = -lz; } }
     else { lx = fx - sn.g[0]; ly = fy - sn.g[1]; lz = fz - sn.g[2]; }
-    const fwd = -lz, side = Math.max(Math.abs(lx), Math.abs(ly));
+    const fwd = -lz;
     const rot = Math.hypot(rr.alpha || 0, rr.beta || 0, rr.gamma || 0);
-    const th = S.pushTh;
-    sn.push = Math.max(fwd, (sn.push || 0) * Math.exp(-dt / 0.25));
-    if (sn.pushArmed === undefined) sn.pushArmed = true;
-    if (!sn.pushArmed && fwd < th * 0.3 && t - (sn.pushT || 0) > 0.28) sn.pushArmed = true;
-    if (sn.pushArmed && fwd > th && fwd > 1.25 * side && rot < 420) {
-      sn.pushArmed = false; sn.pushT = t;
-      if (S.soloGesture !== 'swing') soloPush(clamp(0.8 + 1.5 * (fwd - th) / th, 0.7, 3.0));
+    const mode = S.soloGesture;
+    // forward velocity
+    // integrate with the sensor's own sample interval (steadier than the page's clock); some browsers give seconds, most ms
+    const iv = +e.interval, ds = iv > 1 ? iv / 1000 : iv > 0 ? iv : dt;
+    sn.vf = ((sn.vf || 0) + fwd * ds) * Math.exp(-ds / 1.2);
+    sn.px = ((sn.px || 0) + sn.vf * ds) * Math.exp(-ds / 1.5);
+    // at rest (hardly any acceleration for a moment) the phone isn't moving: velocity back to 0 so it can't drift
+    if (Math.hypot(lx, ly, lz) < 0.7) { sn.still = (sn.still || 0) + ds; if (sn.still > 0.12) { sn.vf = 0; } } else sn.still = 0;
+    // how far it has travelled forward in the last 0.35 s: a pull's small overshoot doesn't get there
+    (sn.pxH = sn.pxH || []).push([t, sn.px]); while (sn.pxH.length > 2 && t - sn.pxH[0][0] > 0.35) sn.pxH.shift();
+    const dpx = sn.px - Math.min(...sn.pxH.map(q => q[1]));
+    // tilt rate, signed so that + = top tipping away (screen turning up)
+    const pitch = Math.atan2(fz, fy);
+    if (sn.pitch !== undefined && dt > 0) {
+      const dp = (pitch - sn.pitch) / dt, b = rr.beta || 0;
+      if (Math.abs(b) > 60) sn.corr = (sn.corr || 0) + (b * dp - (sn.corr || 0)) * Math.min(1, dt / 3);
     }
-    // wrist turning: every change of turning direction (any axis) rings the note you are on
-    const wv = [rr.alpha || 0, rr.beta || 0, rr.gamma || 0];
+    sn.pitch = pitch;
+    const tiltRate = (sn.corr || 0) > 0 ? (rr.beta || 0) : -(rr.beta || 0);
+    const drive = mode === 'tilt' ? tiltRate : sn.vf, th = mode === 'tilt' ? S.tiltTh : S.pushV;
+    sn.push = Math.max(drive / th, (sn.push || 0) * Math.exp(-dt / 0.25));      // for the meter: 1 = the threshold
+    if (sn.pushArmed === undefined) sn.pushArmed = true;
+    if (!sn.pushArmed && drive < th * 0.35 && t - (sn.pushT || 0) > 0.25) sn.pushArmed = true;
+    const sideOK = mode === 'tilt' || dpx > 0.03 + 0.06 * S.pushV;           // push: it really went forward 4–10 cm
+    if ((mode === 'push' || mode === 'tilt') && sn.pushArmed && drive > th && sideOK && (mode === 'tilt' || rot < 420)) {
+      sn.pushArmed = false; sn.pushT = t;
+      soloPush(clamp(0.8 + 1.5 * (drive - th) / th, 0.7, 3.0));
+    }
+    // wrist turning: every change of turning direction rings the note you are on
+    // (in tilt mode the forward/back tipping axis is left out: that one moves on)
+    const wv = [rr.alpha || 0, mode === 'tilt' ? 0 : (rr.beta || 0), rr.gamma || 0];
+    const trot = Math.hypot(wv[0], wv[1], wv[2]);
     let kx = 0; for (let i = 1; i < 3; i++) if (Math.abs(wv[i]) > Math.abs(wv[kx])) kx = i;
     const key = kx * 2 + (wv[kx] > 0 ? 1 : 0);
-    sn.rotLv = Math.max(rot, (sn.rotLv || 0) * Math.exp(-dt / 0.25));
-    if (S.soloGesture !== 'swing' && rot > S.rotTh && key !== sn.rotKey && Math.abs(fwd) < th * 0.5 && t - (sn.rotT || 0) > 0.12 && t - (sn.pushT || 0) > 0.2) {
+    sn.rotLv = Math.max(trot, (sn.rotLv || 0) * Math.exp(-dt / 0.25));
+    const busy = mode === 'tilt' ? Math.abs(tiltRate) > S.tiltTh * 0.6 : Math.abs(sn.vf) > S.pushV * 0.6;
+    if (mode !== 'swing' && trot > S.rotTh && key !== sn.rotKey && !busy && t - (sn.rotT || 0) > 0.12 && t - (sn.pushT || 0) > 0.2) {
       sn.rotKey = key; sn.rotT = t;
-      soloTurn(clamp(0.6 + 1.3 * (rot - S.rotTh) / S.rotTh, 0.5, 3.0), wv[kx] > 0 ? 1 : -1);
+      soloTurn(clamp(0.6 + 1.3 * (trot - S.rotTh) / S.rotTh, 0.5, 3.0), wv[kx] > 0 ? 1 : -1);
     }
-    if (rot < S.rotTh * 0.35) sn.rotKey = -1;              // at rest again: the next turn rings whichever way it goes
+    if (trot < S.rotTh * 0.35) sn.rotKey = -1;             // at rest again: the next turn rings whichever way it goes
   }
   // live meter for the sensor panel
   sn.lv = sn.lv || [0, 0, 0];
@@ -2651,13 +2680,15 @@ function renderSensPop() {
   const x = v => '×' + (+v).toFixed(2);
   $('#sensPop').innerHTML = `<div class="spHead"><b>センサーの感度</b><button class="tb" id="spClose">閉じる</button></div>
     <div class="lab" style="margin:2px 0 4px">演奏のしかた</div>
-    <div class="seg" id="spGest"><button data-g="push" class="${S.soloGesture !== 'swing' ? 'on' : ''}">前へ押し出す＝次の音<br><small>手首を回す＝いまの音</small></button><button data-g="swing" class="${S.soloGesture === 'swing' ? 'on' : ''}">振るたびに次の音<br><small>（これまでの方式）</small></button></div>
+    <div class="seg" id="spGest"><button data-g="push" class="${S.soloGesture === 'push' ? 'on' : ''}">前へ押し出す<br><small>＝次の音</small></button><button data-g="tilt" class="${S.soloGesture === 'tilt' ? 'on' : ''}">前へ倒す<br><small>＝次の音</small></button><button data-g="swing" class="${S.soloGesture === 'swing' ? 'on' : ''}">振るたび<br><small>次の音</small></button></div>
+    <div class="note" style="margin:4px 0 0">${S.soloGesture === 'swing' ? 'これまでの方式：どう振っても次の音へ進みます。' : (S.soloGesture === 'tilt' ? 'スマホの上側を前（奥）へ素早く倒すと次の音。' : 'スマホを前（奥）へ押し出すと次の音。手前に引いても鳴りません。') + '手首を回す（真上から見て時計回り・反時計回り）と今の音。'}</div>
     <div class="lab" style="margin:10px 0 4px">感度</div>
     <div class="seg" id="spPre">${Object.entries(SENS_PRESETS).map(([k, p]) => `<button data-p="${k}" class="${S.sensPreset === k ? 'on' : ''}">${p.name}</button>`).join('')}</div>
-    <div class="spMeter"><span>左右</span><i><b id="spm0"></b></i><span>上下</span><i><b id="spm1"></b></i><span>前後</span><i><b id="spm2"></b></i>${S.soloGesture !== 'swing' ? '<span>押し出し</span><i class="spPush"><b id="spm3"></b><u></u></i><span>回転</span><i class="spPush"><b id="spm4"></b><u></u></i>' : ''}</div>
+    <div class="spMeter"><span>左右</span><i><b id="spm0"></b></i><span>上下</span><i><b id="spm1"></b></i><span>前後</span><i><b id="spm2"></b></i>${S.soloGesture !== 'swing' ? '<span>' + (S.soloGesture === 'tilt' ? '倒す' : '押し出し') + '</span><i class="spPush"><b id="spm3"></b><u></u></i><span>回転</span><i class="spPush"><b id="spm4"></b><u></u></i>' : ''}</div>
     <button class="spAdvBtn${spAdv ? ' on' : ''}" id="spAdv">⚙ 詳細設定<small>${spAdv ? '閉じる ▲' : '軸ごとの感度・しきい値・振りの判定時間 ▼'}</small></button>
     <div id="spAdvBody"${spAdv ? '' : ' hidden'}>
-    ${S.soloGesture !== 'swing' ? sl('pushTh', '押し出しの強さ（次の音へ進む加速度）', 2, 16, 0.5, v => (+v).toFixed(1) + ' m/s²', '手首を回しただけで次へ進むときは上げ、強く押し出さないと進まないときは下げてください。メーターの線がこの強さです。') : ''}
+    ${S.soloGesture === 'push' ? sl('pushV', '押し出しの速さ（次の音へ進む）', 0.1, 1.2, 0.02, v => (+v).toFixed(2) + ' m/s', '手首を回しただけで次へ進むときは上げ、強く押し出さないと進まないときは下げてください。メーターの線がこの速さです。') : ''}
+    ${S.soloGesture === 'tilt' ? sl('tiltTh', '倒す速さ（次の音へ進む）', 40, 500, 10, v => (+v).toFixed(0) + ' °/s', '少し動かしただけで次へ進むときは上げ、倒しても進まないときは下げてください。メーターの線がこの速さです。') : ''}
     ${S.soloGesture !== 'swing' ? sl('rotTh', '回転の速さ（いまの音を鳴らす）', 40, 500, 10, v => (+v).toFixed(0) + ' °/s', '手首を回しても鳴らないときは下げ、少し動かしただけで鳴るときは上げてください。') : ''}
     ${sl('sensAll', '全体の感度', 0.3, 3, 0.05, x)}
     ${sl('sensX', '左右（画面の横方向）', 0, 2, 0.05, x)}
@@ -2676,7 +2707,7 @@ function openSensPop() { renderSensPop(); $('#sensPop').classList.add('open'); }
   b.addEventListener('pointermove', e => {
     if (!d || d.id !== e.pointerId) return;
     const dx = pt(e).x - d.x; if (Math.abs(dx) > 8) { d.moved = true; b.classList.add('drag'); }
-    const k = b.querySelector('.sw i'); if (k && d.moved) k.style.left = (clamp((solo.sensor.on ? 17 : 1) + dx * 0.5, 1, 17)) + 'px';
+    const k = b.querySelector('.sw i'); if (k && d.moved) k.style.left = (clamp((solo.sensor.on ? 48 : 2) + dx * 0.8, 2, 48)) + 'px';
   });
   const end = e => {
     if (!d || d.id !== e.pointerId) return;
@@ -2703,7 +2734,7 @@ $('#sensPop').addEventListener('click', e => {
     syncSensorBtn(); renderSensPop(); return;
   }
   const gb = e.target.closest('[data-g]');
-  if (gb) { S.soloGesture = gb.dataset.g; saveLast(); renderSensPop(); flashToast(S.soloGesture === 'swing' ? '振るたびに次の音へ進みます' : '前へ押し出すと次の音、手首を回すといまの音が鳴ります'); return; }
+  if (gb) { S.soloGesture = gb.dataset.g; saveLast(); renderSensPop(); flashToast(S.soloGesture === 'swing' ? '振るたびに次の音へ進みます' : S.soloGesture === 'tilt' ? '前へ倒すと次の音、手首を回すといまの音が鳴ります' : '前へ押し出すと次の音、手首を回すといまの音が鳴ります'); return; }
   const p = e.target.closest('[data-p]'); if (!p) return;
   Object.assign(S, SENS_PRESETS[p.dataset.p]); S.sensPreset = p.dataset.p; saveLast(); renderSensPop();
   flashToast('センサーの感度：' + SENS_PRESETS[p.dataset.p].name);
@@ -2711,7 +2742,7 @@ $('#sensPop').addEventListener('click', e => {
 $('#sensPop').addEventListener('input', e => {
   const k = e.target.dataset.sk; if (!k) return;
   S[k] = +e.target.value; S.sensPreset = ''; saveLast();
-  const f = k === 'rotTh' ? (+S[k]).toFixed(0) + ' °/s' : (k === 'sensDz' || k === 'pushTh') ? (+S[k]).toFixed(1) + ' m/s²' : (k === 'strokeGap' || k === 'retWin') ? (+S[k]).toFixed(2) + ' s' : '×' + (+S[k]).toFixed(2);
+  const f = (k === 'rotTh' || k === 'tiltTh') ? (+S[k]).toFixed(0) + ' °/s' : k === 'pushV' ? (+S[k]).toFixed(2) + ' m/s' : (k === 'sensDz' || k === 'pushTh') ? (+S[k]).toFixed(1) + ' m/s²' : (k === 'strokeGap' || k === 'retWin') ? (+S[k]).toFixed(2) + ' s' : '×' + (+S[k]).toFixed(2);
   $('#sv_' + k).textContent = f;
   $('#spPre').querySelectorAll('button').forEach(b => b.classList.remove('on'));
 });
@@ -2720,9 +2751,15 @@ const _sp = new THREE.Vector3(), soloPlane = new THREE.Plane(new THREE.Vector3(0
 function soloPlanePoint(q) { ndc.set(q.x / VW * 2 - 1, -(q.y / VH) * 2 + 1); ray.setFromCamera(ndc, solo.cam); return ray.ray.intersectPlane(soloPlane, _sp) ? _sp.clone() : new THREE.Vector3(); }
 function soloPointer(kind, e, q) {
   if (!solo.ready) return;
-  if (kind === 'down') { if (solo.touch) return; const P = soloPlanePoint(q); solo.touch = { id: e.pointerId, ox: solo.st.Tx / S.gain - P.x, oy: solo.st.Ty / S.gain - P.y }; }
+  // a portrait screen is narrow: sideways finger travel is scaled up so the screen's width counts like a 16:10 screen's (up to 4×)
+  // so a swing across a phone held upright moves the bell as much as one across a wide screen. The bell is drawn under the finger.
+  if (kind === 'down') {
+    if (solo.touch) return; const P = soloPlanePoint(q);
+    solo.kx = clamp(1.6 / Math.max(0.2, camera.aspect), 1, 4);      // = a 16:10 screen's width
+    solo.touch = { id: e.pointerId, px: P.x, ox: solo.st.Tx / S.gain - P.x * solo.kx, oy: solo.st.Ty / S.gain - P.y };
+  }
   else if (!solo.touch || solo.touch.id !== e.pointerId) return;
-  else if (kind === 'move') { soloStep(now()); const P = soloPlanePoint(q); solo.st.Tx = (P.x + solo.touch.ox) * S.gain; solo.st.Ty = (P.y + solo.touch.oy) * S.gain; }
+  else if (kind === 'move') { soloStep(now()); const P = soloPlanePoint(q); solo.st.Tx = (P.x * solo.kx + solo.touch.ox) * S.gain; solo.st.Ty = (P.y + solo.touch.oy) * S.gain; }
   else { soloStep(now()); solo.touch = null; solo.relT = now(); }
 }
 let soloT = 0;
@@ -2746,7 +2783,7 @@ function soloFrame(t, dt) {
   const md = solo.model, half = (md.dCrown + md.Hc - 0.035) / 2;
   solo.rho = 0;                         // the stage is kept upright with the phone, so the bell's axis is always screen-up
   const tilt = usingSensor ? 0 : solo.st.th, rel = usingSensor ? solo.sst.ps : solo.st.ps - solo.st.th;
-  const x = usingSensor ? 0 : solo.st.Hx / S.gain, y = usingSensor ? 0 : solo.st.Hy / S.gain;
+  const x = usingSensor ? 0 : solo.st.Hx / S.gain / (solo.kx || 1), y = usingSensor ? 0 : solo.st.Hy / S.gain;
   const ang = solo.rho + tilt;
   solo.root.position.set(x - Math.sin(solo.rho) * half, y - Math.cos(solo.rho) * half, 0);
   solo.parts.g.rotation.set(0, 0, -ang);
@@ -2761,8 +2798,8 @@ function soloFrame(t, dt) {
     solo.hudT = t; $('#soShake').classList.toggle('on', t - solo.shakeT < 0.4);
     if ($('#sensPop').classList.contains('open') && solo.sensor.lv) {
       for (let i = 0; i < 3; i++) { const m = $('#spm' + i); if (m) m.style.width = Math.min(100, solo.sensor.lv[i] / 30 * 100) + '%'; }
-      const m3 = $('#spm3'), th = S.pushTh;
-      if (m3) { m3.style.width = Math.min(100, Math.max(0, solo.sensor.push || 0) / (th * 2) * 100) + '%'; m3.classList.toggle('hit', now() - (solo.sensor.pushT || -9) < 0.3); }
+      const m3 = $('#spm3');
+      if (m3) { m3.style.width = Math.min(100, Math.max(0, solo.sensor.push || 0) / 2 * 100) + '%'; m3.classList.toggle('hit', now() - (solo.sensor.pushT || -9) < 0.3); }
       const m4 = $('#spm4'); if (m4) { m4.style.width = Math.min(100, (solo.sensor.rotLv || 0) / (S.rotTh * 2) * 100) + '%'; m4.classList.toggle('hit', now() - (solo.sensor.rotT || -9) < 0.2); }
     }
   }
@@ -2941,6 +2978,9 @@ function staffPrep() {
   const all = G.flatMap(g => gNotes(g)).sort((a, b) => a - b), med = all.length ? all[all.length >> 1] : 71;
   staff.shift = clamp(Math.round((71 - med) / 12), -2, 2);
   staff.pos = null;
+  // how far the written notes reach above / below the staff (diatonic steps), so nothing is cut off
+  const sts = all.map(m => stepOf(m + 12 * staff.shift));
+  staff.stMin = sts.length ? Math.min(...sts) : 30; staff.stMax = sts.length ? Math.max(...sts) : 38;
   // how well do onsets and lengths sit on a 16th / triplet grid? Played-in MIDI (unquantised) doesn't: show a piano roll
   const fit = x => { const q4 = Math.abs(x * 4 - Math.round(x * 4)), q3 = Math.abs(x * 3 - Math.round(x * 3)); return Math.min(q4 / 4, q3 / 3) < 0.035; };
   let ok = 0, n = 0;
@@ -2964,8 +3004,12 @@ function drawStaff(dt) {
   const dpr = Math.min(2, devicePixelRatio || 1), W = staffCv.clientWidth, H = staffCv.clientHeight;
   if (staffCv.width !== Math.round(W * dpr) || staffCv.height !== Math.round(H * dpr)) { staffCv.width = Math.round(W * dpr); staffCv.height = Math.round(H * dpr); }
   const g = staffG; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  const G = solo.groups, gi = solo.gi, LG = clamp(H / 11.5, 9, 16), PB = Math.min(LG * 9, Math.max(LG * clamp(W / 130, 2.4, 4.6), LG * 2.7 / Math.max(0.1, staff.minB || 1))), x0 = W * (W < 600 ? 0.26 : 0.3);
-  const yB = H / 2 + 2 * LG, yOf = st => yB - (st - 30) * LG / 2;      // E4 (step 30) on the bottom line
+  // room above the top line and below the bottom line, in line gaps: ledger notes plus their stems
+  const upR = Math.max(3.2, (staff.stMax - 38) / 2 + 3.9), dnR = Math.max(3.2, (30 - staff.stMin) / 2 + 3.9), need = 4 + upR + dnR;
+  const wantH = clamp(need * 11, 130, innerHeight * 0.42);
+  if (Math.abs(staffCv.clientHeight - wantH) > 4 && !staffCv.dataset.fixed) staffCv.style.height = wantH + 'px';
+  const G = solo.groups, gi = solo.gi, LG = clamp(H / need, 6, 16), PB = Math.min(LG * 9, Math.max(LG * clamp(W / 130, 2.4, 4.6), LG * 2.7 / Math.max(0.1, staff.minB || 1))), x0 = W * (W < 600 ? 0.26 : 0.3);
+  const yB = (upR + 4) * LG + (H - need * LG) / 2, yOf = st => yB - (st - 30) * LG / 2;      // E4 (step 30) on the bottom line
   // scroll: the current note glides onto the gold line
   const target = gi >= 0 ? G[Math.min(gi, G.length - 1)].t : G[0].t - staff.beat;
   if (staff.pos === null) staff.pos = target;
@@ -2979,7 +3023,7 @@ function drawStaff(dt) {
   g.strokeStyle = 'rgba(245,235,215,.78)'; g.lineWidth = 1.2;
   for (let i = 0; i < 5; i++) { const y = Math.round(yB - i * LG) + 0.5; g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
   // gold play line
-  g.strokeStyle = 'rgba(255,215,94,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, yB - 6.5 * LG); g.lineTo(x0, yB + 2.5 * LG); g.stroke();
+  g.strokeStyle = 'rgba(255,215,94,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, yB - (4 + upR) * LG + 4); g.lineTo(x0, yB + dnR * LG - 4); g.stroke();
   const ink = (i) => i === gi ? '#ffd75e' : i < gi ? 'rgba(240,228,205,.3)' : 'rgba(250,244,232,.92)';
   // rests in the gaps
   for (let i = 0; i < G.length; i++) {
@@ -3024,7 +3068,7 @@ function drawStaff(dt) {
     if (i === gi) g.restore();
   }
   // clef + octave sign over a little backing so the passing notes don't run through them
-  g.fillStyle = 'rgba(12,10,8,.55)'; g.fillRect(0, yB - 6 * LG, LG * 3.4, 9 * LG);
+  g.fillStyle = 'rgba(12,10,8,.55)'; g.fillRect(0, yB - 6.5 * LG, LG * 3.4, 9 * LG);
   drawClef(g, LG * 1.7, yB, LG);
   if (staff.shift) {
     const t = staff.shift === -1 ? '8va' : staff.shift === -2 ? '15ma' : staff.shift === 1 ? '8vb' : '15mb';
@@ -3930,7 +3974,7 @@ const UI = [
     { k: 'tapRing', t: 'check', label: 'タップだけで鳴らす（自動ストローク）' },
     { k: 'autoStr', t: 'seg', label: '自動ストローク・キーボードの強さ', opts: [[0, '弱'], [1, 'ふつう'], [2, '強']] }]},
   { sec: 'シングルベルモード（スマホを振る）', id: 'solo', items: [
-    { k: 'soloGesture', t: 'select', label: 'センサーでの演奏のしかた', desc: '「押し出し」では、スマホを一度引いてから前へ押し出すと次の音、手首を回すと今の音が鳴ります。手首を回して音を伸ばしても、次の音へ進んでしまいません。強さの調整は「📳 センサー設定」から。', opts: [['push', '前へ押し出す＝次の音／手首を回す＝今の音'], ['swing', '振るたびに次の音（これまでの方式）']] },
+    { k: 'soloGesture', t: 'select', label: 'センサーでの演奏のしかた', desc: '「押し出し」では、スマホを一度引いてから前へ押し出すと次の音、手首を回すと今の音が鳴ります。手首を回して音を伸ばしても、次の音へ進んでしまいません。強さの調整は「📳 センサー設定」から。', opts: [['push', '前へ押し出す＝次の音／手首を回す＝今の音'], ['tilt', '前へ倒す＝次の音／手首を回す＝今の音'], ['swing', '振るたびに次の音（これまでの方式）']] },
     { k: 'soloStaff', t: 'select', label: '曲のときの流れる譜面', desc: '音符の長さがはっきりしない曲（手で弾いて録った MIDI など）は、自動でピアノロールにします。', opts: [['auto', '自動（五線譜／ピアノロール）'], ['staff', 'いつも五線譜'], ['roll', 'いつもピアノロール'], ['off', '表示しない']] },
     { k: 'soloDamp', t: 'select', label: '次の音へ進むとき、前の音を', desc: 'センサーの感度はシングルモードの「📳 センサー設定」ボタンから（弱・中・強、軸ごとの調整）。', opts: [['short', '軽く押さえる（0.35 秒で減衰）'], ['stop', 'すぐ止める'], ['lv', '止めない（重ねて響かせる）']] }]},
   { sec: '見た目', id: 'look', items: [
@@ -4164,11 +4208,11 @@ cam.x = (tableSpan[0] + tableSpan[1]) / 2;
 cam.dist = fitDist();
 fx.setAmbient(TH().ambient);
 updateBar(); guideHud();
-$('#stFull').checked = matchMedia('(pointer:coarse)').matches;
+$('#stFull').checked = false;                 // full screen only when ticked
 hintSeen();
 requestAnimationFrame(frame);
 window.HBLAB = { scene, renderer, camera, S, get bells() { return bells; }, hands, cam, strike, autoRing, exportRec, rec, song, player, solo, setMode, loadSong, keyAt, planeHit, tablePlane, get MODE() { return MODE; }, get ctx() { return ctx; } };
-Object.assign(window.HBLAB, { balanceGain, onMotion, soloPush, staff, gl, glitchStats, sendQuality, vbells, ringPitch, transpose, playerList: () => player.list, startPlayer });
+Object.assign(window.HBLAB, { soloPlanePoint, balanceGain, onMotion, soloPush, staff, gl, glitchStats, sendQuality, vbells, ringPitch, transpose, playerList: () => player.list, startPlayer });
 document.addEventListener('click', e => { if (e.target.id === 'pTut') TUT.open(0); });
 })();
 
