@@ -134,7 +134,7 @@ body.solo #soloHud{display:block}
 #soNext{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100px + env(safe-area-inset-bottom) + var(--bot));font-family:var(--mono);font-size:14px;color:var(--dim);text-shadow:0 1px 4px #000;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
 #soBtns{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(54px + env(safe-area-inset-bottom) + var(--bot));pointer-events:auto;margin:0;flex-wrap:nowrap}
 #soPick{display:flex;gap:6px}
-body.solo #hands,body.solo #hint,body.solo #bFit,body.solo #qPlayer,body.solo #qHall,body.solo #qSpk,body.solo #qBin{display:none}
+body.solo #hands,body.solo #hint,body.solo #bFit,body.solo #bZoomOut,body.solo #bZoomIn,body.solo #qPlayer,body.solo #qHall,body.solo #qSpk,body.solo #qBin{display:none}
 body.solo #readout .line.extra{display:none}
 
 
@@ -234,6 +234,11 @@ body.solo #quick{display:none}
 #spAdvBody[hidden]{display:none}
 #tut{display:none;z-index:60;align-items:center;justify-content:center;background:rgba(8,6,4,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 #tut.open{display:flex}
+#tools .zb{width:34px;padding:0;font-size:18px;font-weight:700}
+#bDamp{display:none!important}
+#stage.compact #bComp,#stage.compact #bPanel,#stage.compact #tl #bLock{font-size:0;width:40px;padding:0}
+#stage.compact #bComp::before{content:'✎';font-size:17px}#stage.compact #bPanel::before{content:'⚙';font-size:17px}#stage.compact #tl #bLock::before{content:'📌';font-size:15px}
+#stage.compact #bFit{padding:0 9px}
 .stTutBtn{border:1px solid var(--gold2);background:rgba(231,194,122,.1);color:var(--gold);border-radius:999px;padding:7px 16px;font:inherit;font-size:13px;cursor:pointer}
 .tutCard{width:min(440px,94%);max-height:96%;display:flex;flex-direction:column;gap:8px;background:#17130e;border:1px solid var(--gold2);border-radius:16px;padding:12px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
 .tutHead{display:flex;align-items:center;justify-content:space-between}.tutHead b{color:var(--gold);font-size:16px}
@@ -348,7 +353,7 @@ body.solo #stage.port #soKeys{bottom:calc(20px + env(safe-area-inset-bottom) + v
 <div id="tools" class="hud">
   <button class="tb" id="bDamp" title="すべて押さえる（スペース）">止める</button>
   <button class="tb" id="bComp" title="曲入力">✎ 曲入力</button><span id="recT" hidden></span>
-  <button class="tb" id="bFit" title="台全体が入るようにズーム">ズーム</button>
+  <button class="tb" id="bFit" title="全部の鍵盤が入る倍率にする">ズーム</button><button class="tb zb" id="bZoomOut" title="縮小">−</button><button class="tb zb" id="bZoomIn" title="拡大">+</button>
   <button class="tb" id="bFull" title="全画面">⛶</button>
   <button class="tb" id="bPanel" title="設定">◀ 設定</button>
 </div>
@@ -3247,7 +3252,7 @@ function begin(kind) {
   initAudio();
   if (full) goFull();                        // the orientation lock follows the mode chosen just below
   resize();
-  if (kind === 'table') { setMode('table'); openSongs(); }
+  if (kind === 'table') { setMode('table'); }            // songs are chosen later with the ♪ button
   else if (kind === 'solo') { setMode('solo'); if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') enableSensor(); }
   else { setMode('table'); openPanel(); }
 }
@@ -4110,12 +4115,25 @@ $('#bClose').onclick = () => $('#panel').classList.remove('open');
 $('#bDamp').onclick = () => { initAudio(); dampAll(); };
 $('#bFit').onclick = () => {
   if (S.viewLock || MODE === 'solo') { flashToast(MODE === 'solo' ? 'シングルモードです' : '視点を固定中です'); return; }
-  const f = fitDist(), mid = (tableSpan[0] + tableSpan[1]) / 2;
-  if (Math.abs(cam.dist - f) < 0.05 && Math.abs(cam.x - mid) < 0.02) { cam.dist = f * 0.6; } else { cam.dist = f; cam.x = mid; }
+  cam.dist = fitDist(); cam.x = (tableSpan[0] + tableSpan[1]) / 2;      // every key on screen
 };
+// − / + : zoom out / in step by step (the view stays centred where it is)
+function zoomStep(k) {
+  if (S.viewLock || MODE === 'solo') { flashToast(MODE === 'solo' ? 'シングルモードです' : '視点を固定中です'); return; }
+  cam.dist = clamp(cam.dist * k, 0.45, fitDist() * 1.15);
+  cam.x = clamp(cam.x, tableSpan[0], tableSpan[1]);
+}
+$('#bZoomOut').onclick = () => zoomStep(1.2);
+$('#bZoomIn').onclick = () => zoomStep(1 / 1.2);
 $('#bFull').onclick = () => goFull();
 function goFull() {
   const el = document.documentElement;
+  if (document.fullscreenElement || document.webkitFullscreenElement) {      // already full screen: back to normal
+    try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (_) {}
+    const q = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen ? document.webkitExitFullscreen() : null;
+    Promise.resolve(q).catch(() => {});
+    return;
+  }
   const p = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null;
   Promise.resolve(p).then(() => lockOrientation()).catch(() => {});
 }
@@ -4126,7 +4144,9 @@ function lockOrientation() {
   if (!fs || !screen.orientation || !screen.orientation.lock) return;
   screen.orientation.lock(MODE === 'solo' ? 'portrait' : 'landscape').then(() => setTimeout(resize, 250)).catch(() => {});
 }
-document.addEventListener('fullscreenchange', () => setTimeout(resize, 250));
+function syncFullBtn() { const on = !!(document.fullscreenElement || document.webkitFullscreenElement), b = $('#bFull'); b.classList.toggle('on', on); b.title = on ? '全画面を終わる' : '全画面'; }
+document.addEventListener('fullscreenchange', () => { syncFullBtn(); setTimeout(resize, 250); });
+document.addEventListener('webkitfullscreenchange', syncFullBtn);
 if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => setTimeout(resize, 150));
 let toastT = 0;
 function flashToast(s) { const t = $('#toast'); t.textContent = s; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800); }
