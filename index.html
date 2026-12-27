@@ -2491,7 +2491,7 @@ function soloHit(v, wall, phys) {
   if (solo.free || !song.notes.length || !solo.groups.length) { strikeSolo([solo.pitch], v); $('#soNote').textContent = HB.noteName(solo.pitch); return; }
   solo.minMotion = Infinity;
   // the hold works on the NEXT note: the first stroke after pressing moves on, then every stroke keeps ringing that note
-  if (solo.gi >= 0 && !solo.done && solo.hold && !solo.holdArm) {
+  if (solo.gi >= 0 && !solo.done && holdingNow(t)) {
     solo.shakeT = t; strikeSolo(gNotes(solo.groups[solo.gi]), v); soloHud(); return;
   }
   // a clapper bouncing back within a split second belongs to the same stroke: ring it, don't skip a note
@@ -2518,7 +2518,7 @@ function soloPush(v) {
   if (soKeyDown.size || t < (solo.keyGuard || 0)) return;
   solo.lastPhys = t; solo.lastV = v; solo.lastHitT = t;
   if (solo.free || !song.notes.length || !solo.groups.length) { strikeSolo([solo.pitch], v); return; }
-  if (solo.gi >= 0 && !solo.done && solo.hold && !solo.holdArm) { solo.shakeT = t; strikeSolo(gNotes(solo.groups[solo.gi]), v); soloHud(); return; }
+  if (solo.gi >= 0 && !solo.done && holdingNow(t)) { solo.shakeT = t; strikeSolo(gNotes(solo.groups[solo.gi]), v); soloHud(); return; }
   solo.advT = t; solo.advV = v;
   if (solo.done) { strikeSolo(gNotes(solo.groups[solo.gi]), v); solo.shakeT = t; soloHud(); return; }
   const prev = solo.gi >= 0 ? gNotes(solo.groups[solo.gi]) : [];
@@ -2826,7 +2826,7 @@ function setMode(m) {
     soloInit();
     MODE = 'solo';
     for (const b of bells) { const r = soloGains(b); b.gSent = r.g; b.dSent = r.d; send({ type: 'g', id: b.idx, g: r.g, d: r.d, snap: true }); }
-    if (!solo.sensor.on && matchMedia('(pointer:coarse)').matches && typeof DeviceMotionEvent !== 'undefined') enableSensor();   // phones: sensor on by default
+    // the sensor starts OFF; slide the 📳 switch to turn it on
     resize(); buildSoloKeys(); soloHud(); syncSensorBtn();
   } else {
     MODE = 'table';
@@ -2903,11 +2903,16 @@ $('#soFree').onclick = () => { solo.free = !solo.free; soloHud(); };
 })();
 // "hold" comes from the round button / Shift, or from the screen: while two fingers are down,
 // or the right mouse button (until it is let go). While held, strokes ring the note you are on instead of moving on.
+// Holding = keep the note. Right after a hold is let go, the bell and its clapper are still swinging from the last
+// strokes (a quick shake ending exactly as the button / finger / right button comes up): a hit in the next 0.35 s
+// is that same motion, so it still rings the held note instead of jumping to the next one.
+function holdingNow(t) { return solo.hold ? !solo.holdArm : (t - (solo.holdEndT ?? -9) < 0.35); }
 function syncHold() {
   const was = solo.hold;
   solo.hold = !!(solo.holdBtn || solo.holdTouch || solo.holdMouse);
   // the hold acts on the NEXT note: the first stroke after it starts moves on as usual, then it keeps that note
   if (solo.hold && !was) solo.holdArm = true; else if (!solo.hold) solo.holdArm = false;
+  if (was && !solo.hold) solo.holdEndT = now();       // see holdingNow()
   $('#soHold').classList.toggle('on', solo.hold); holdLabel();
 }
 // two fingers on the screen = hold; back to one finger = released. The browser's own finger count (touches) is used,
@@ -3327,7 +3332,7 @@ function begin(kind) {
   if (full) goFull();                        // the orientation lock follows the mode chosen just below
   resize();
   if (kind === 'table') { setMode('table'); }            // songs are chosen later with the ♪ button
-  else if (kind === 'solo') { setMode('solo'); if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') enableSensor(); }
+  else if (kind === 'solo') { setMode('solo'); }     // sensor off at start (the 📳 switch turns it on)
   else { setMode('table'); openPanel(); }
 }
 $('#stTable').onclick = () => begin('table');
