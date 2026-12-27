@@ -355,6 +355,8 @@ body.solo #songs .tabs button{font-size:15px;padding:7px 13px}
 body.solo #songs .slist{gap:7px}body.solo #songs .slist button{padding:11px 12px}
 body.solo #songs .slist button b{font-size:17px}body.solo #songs .slist button small{font-size:13px}body.solo #songs .slist button i{font-size:13px}
 body.solo #songs .scroll{font-size:15px}
+body.solo #stage.port #soBtns{gap:3px}body.solo #stage.port #soBtns .tb{white-space:nowrap;padding-left:7px!important;padding-right:7px!important;font-size:13px!important;min-width:0}body.solo #stage.port #soBtns #qComp{padding:0 8px!important;font-size:13px}
+#soTwo{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(22px + env(safe-area-inset-bottom) + var(--bot));white-space:nowrap;font-size:14px;color:rgba(240,228,205,.45);pointer-events:none;letter-spacing:.03em}
 </style>
 </head>
 <body>
@@ -407,6 +409,7 @@ body.solo #songs .scroll{font-size:15px}
   <div id="soNext"></div>
   <canvas id="soStaff"></canvas>
   <div id="soTip"></div>
+  <div id="soTwo" style="display:none">✌ 2本指でさわっている間は、同じ音を続けます</div>
   <div class="row" id="soBtns"><button class="tb" id="soSensor">📳 センサーを使う</button><button class="tb" id="soSong"><span class="lg">♪ 曲演奏</span><span class="sm">♪ 曲演奏</span></button><button class="tb" id="soRestart"><span class="lg">最初から</span><span class="sm">↺ 最初</span></button><button class="tb" id="soFree">🎹 鍵盤で鳴らす</button><button class="tb" id="soEnd"><span class="lg">■ 演奏終了</span><span class="sm">■ 終了</span></button></div>
   <div id="soKeys"></div>
   <button id="soHold" style="display:none" title="押してから振ると次の音へ進み、押している間はその音を伸ばす（ドラッグで移動・PC は Shift キー）"><b>🔒</b><span>伸ばす</span><small class="kHint">SHIFT</small></button>
@@ -2577,10 +2580,13 @@ function soloHud() {
     const pm = solo.sensor.got && S.soloGesture !== 'swing';
     $('#soNext').textContent = hasSong ? '鍵盤で音を選んで振ってください' : pm ? (S.soloGesture === 'tilt' ? '曲を選ぶと、前へ倒すたびに次の音へ進みます' : '曲を選ぶと、前へ押し出すたびに次の音へ進みます') : '曲を選ぶと、振るたびに次の音へ進みます';
     $('#soSeek').style.display = 'none'; $('#soKeys').style.display = ''; paintSoloKeys();
-    $('#soHold').style.display = 'none'; solo.hold = false;
+    $('#soHold').style.display = 'none'; solo.hold = false; $('#soTwo').style.display = 'none';
   } else {
     $('#soKeys').style.display = 'none'; $('#soSeek').style.display = '';
-    $('#soHold').style.display = ''; $('#soHold').place();
+    // phone without the sensor: no 伸ばす button — two fingers do it, so just a faint reminder at the bottom
+    const twoF = !solo.sensor.on && matchMedia('(pointer:coarse)').matches;
+    if (twoF) { $('#soHold').style.display = 'none'; solo.holdBtn = false; syncHold(); } else { $('#soHold').style.display = ''; $('#soHold').place(); }
+    $('#soTwo').style.display = twoF ? '' : 'none';
     $('#soNote').textContent = i >= 0 ? names(gNotes(g[i])) : '♪';
     $('#soNext').textContent = (i < 0 ? (solo.sensor.got && S.soloGesture !== 'swing' ? (S.soloGesture === 'tilt' ? '前へ倒すと始まります：' : '前へ押し出すと始まります：') : '振ると始まります：') : '次：') + g.slice(i + 1, i + 7).map(q => names(gNotes(q))).join('  ') + (i + 7 < g.length ? ' …' : '');
     $('#soProg').textContent = `${song.title}　${Math.max(0, i + 1)} / ${g.length}　${xposeLabel()}` + (solo.done ? '　おしまい' : '');
@@ -2684,7 +2690,7 @@ async function enableSensor() {
     if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
       const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') throw new Error('許可されませんでした');
     }
-    if (!solo.sensor.on) { addEventListener('devicemotion', onMotion); solo.sensor.on = true; syncSensorBtn(); }
+    if (!solo.sensor.on) { addEventListener('devicemotion', onMotion); solo.sensor.on = true; syncSensorBtn(); soloHud(); }
     setTimeout(() => {
       if (!solo.sensor.got) flashToast('動きのセンサーが使えません（PC・claude.ai 内の表示・http では止められています）。画面のベルを指で振ってください');
       else flashToast('センサーで演奏できます。スマホを振ってください');
@@ -3034,7 +3040,7 @@ function soloTip() {
   el.innerHTML = `<b>センサー OFF：指で振って演奏</b>
     <span>🔔 画面のベルを${coarse ? '指でつかんで' : 'ドラッグして'}<em>左右に振る</em>と鳴ります</span>
     <span>🎹 鍵盤は<em>音を選ぶだけ</em>（曲のときは振るたびに次の音へ）</span>
-    <span>✌ ${coarse ? '<em>2本指</em>でさわる' : '<em>右ボタン</em>を押す'}／「伸ばす」ボタン ＝ 次の音を伸ばす</span>
+    <span>✌ ${coarse ? '曲のときは<em>2本指</em>でさわっている間、同じ音を続けます' : '<em>右ボタン</em>／「伸ばす」ボタン ＝ 同じ音を続ける'}</span>
     <span>📳 スイッチを右へスライドすると、スマホを振って演奏できます</span>
     <small>タップで閉じる</small>`;
   el.classList.add('on'); clearTimeout(soloTip.t);
