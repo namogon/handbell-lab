@@ -143,7 +143,6 @@ body.solo #readout .line.extra{display:none}
 #stage.compact #tl #bBell{font-size:0;width:40px;padding:0}#stage.compact #tl #bBell::before{content:'🔔';font-size:16px}
 #stage.compact #tl #bVenue{font-size:0;width:40px;padding:0}#stage.compact #tl #bVenue::before{content:'🏛';font-size:16px}
 body.solo #stage.port #bDamp,body.solo #stage.port #bComp{display:none}
-body.solo #stage.port #tl #qComp{font-size:0;width:38px;padding:0!important}body.solo #stage.port #tl #qComp::before{content:'🎚';font-size:16px}
 body.solo #stage.port #tl #bMode{margin-left:2px}body.solo #stage.port #tl #bMode button{padding:0 6px;font-size:11px}
 body.solo #stage.port #bPanel{font-size:0;width:42px;padding:0}body.solo #stage.port #bPanel::before{content:'⚙';font-size:17px}
 #bLock{position:static}
@@ -234,6 +233,9 @@ body.solo #quick{display:none}
 #spAdvBody[hidden]{display:none}
 #tut{display:none;z-index:60;align-items:center;justify-content:center;background:rgba(8,6,4,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 #tut.open{display:flex}
+#soTip{position:absolute;left:50%;top:50%;transform:translate(-50%,-40%);width:min(340px,86%);display:flex;flex-direction:column;gap:7px;padding:14px 16px;border-radius:14px;background:rgba(14,11,8,.78);border:1px solid var(--gold2);color:var(--ink);font-size:13.5px;line-height:1.45;z-index:9;pointer-events:none;opacity:0;transition:opacity .4s,transform .4s;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#soTip.on{opacity:1;transform:translate(-50%,-50%);pointer-events:auto}
+#soTip b{color:var(--gold);font-size:15px}#soTip em{font-style:normal;color:#ffd75e;font-weight:700}#soTip small{color:var(--dim);text-align:right;font-size:11px}
 #sClose{height:46px;padding:0 18px;font-size:16px;font-weight:700;border-color:var(--gold2)}
 #tools .zb{width:34px;padding:0;font-size:18px;font-weight:700}
 #bDamp{display:none!important}
@@ -332,6 +334,27 @@ body.solo #stage.port #soNote{top:calc(184px + env(safe-area-inset-top))}
 body.solo #stage.port #soShake{top:calc(246px + env(safe-area-inset-top))}
 body.solo #stage.port #soNext{top:calc(270px + env(safe-area-inset-top));bottom:auto}
 body.solo #stage.port #soKeys{bottom:calc(20px + env(safe-area-inset-bottom) + var(--bot))}
+
+/* single mode: bigger, easier-to-read buttons, and a larger song list */
+body.solo #tl .tb,body.solo #tools .tb{height:44px;min-width:46px}
+body.solo #stage.port #tl #bBell,body.solo #stage.port #tl #bVenue{width:44px}
+body.solo #stage.port #tl #bBell::before,body.solo #stage.port #tl #bVenue::before{font-size:21px}
+body.solo #stage.port #bPanel,body.solo #stage.port #bFull{width:46px}body.solo #stage.port #bPanel::before{font-size:22px}body.solo #bFull{font-size:20px}
+body.solo #tl #bMode button{font-size:13px!important;padding:0 9px!important;height:42px}
+body.solo #soBtns .tb{height:44px;font-size:14px!important}
+body.solo #soBtns #qComp{padding:0 12px!important;font-size:14px}
+body.solo #stage.port #soBtns{top:calc(58px + env(safe-area-inset-top))}
+body.solo #stage.port #bar{top:calc(108px + env(safe-area-inset-top))}
+body.solo #stage.port #soSeek{top:calc(152px + env(safe-area-inset-top))}
+body.solo #stage.port #soNote{top:calc(196px + env(safe-area-inset-top))}
+body.solo #stage.port #soShake{top:calc(258px + env(safe-area-inset-top))}
+body.solo #stage.port #soNext{top:calc(282px + env(safe-area-inset-top))}
+body.solo #songs header h1{font-size:18px}body.solo #songs header h1 small{font-size:13px}
+body.solo #songs h3{font-size:17px}
+body.solo #songs .tabs button{font-size:15px;padding:7px 13px}
+body.solo #songs .slist{gap:7px}body.solo #songs .slist button{padding:11px 12px}
+body.solo #songs .slist button b{font-size:17px}body.solo #songs .slist button small{font-size:13px}body.solo #songs .slist button i{font-size:13px}
+body.solo #songs .scroll{font-size:15px}
 </style>
 </head>
 <body>
@@ -383,6 +406,7 @@ body.solo #stage.port #soKeys{bottom:calc(20px + env(safe-area-inset-bottom) + v
   <div id="soShake">伸ばし中</div>
   <div id="soNext"></div>
   <canvas id="soStaff"></canvas>
+  <div id="soTip"></div>
   <div class="row" id="soBtns"><button class="tb" id="soSensor">📳 センサーを使う</button><button class="tb" id="soSong"><span class="lg">♪ 曲演奏</span><span class="sm">♪ 曲演奏</span></button><button class="tb" id="soRestart"><span class="lg">最初から</span><span class="sm">↺ 最初</span></button><button class="tb" id="soFree">🎹 鍵盤で鳴らす</button><button class="tb" id="soEnd"><span class="lg">■ 演奏終了</span><span class="sm">■ 終了</span></button></div>
   <div id="soKeys"></div>
   <button id="soHold" style="display:none" title="押してから振ると次の音へ進み、押している間はその音を伸ばす（ドラッグで移動・PC は Shift キー）"><b>🔒</b><span>伸ばす</span><small class="kHint">SHIFT</small></button>
@@ -2677,7 +2701,7 @@ function syncSensorBtn() {
 }
 function sensorOff() {
   removeEventListener('devicemotion', onMotion); solo.sensor.on = false; solo.sensor.got = false;
-  flashToast('センサーを OFF にしました（画面のベルを指で振れます）'); syncSensorBtn(); soloHud();
+  syncSensorBtn(); soloHud(); soloTip();
 }
 /* sensor panel */
 let spAdv = false;         // the detailed sliders are folded away until asked for
@@ -2797,8 +2821,16 @@ function soloFrame(t, dt) {
   const md = solo.model, half = (md.dCrown + md.Hc - 0.035) / 2;
   solo.rho = 0;                         // the stage is kept upright with the phone, so the bell's axis is always screen-up
   const tilt = usingSensor ? 0 : solo.st.th, rel = usingSensor ? solo.sst.ps : solo.st.ps - solo.st.th;
-  const x = usingSensor ? 0 : solo.st.Hx / S.gain / (solo.kx || 1), y = usingSensor ? 0 : solo.st.Hy / S.gain;
-  const ang = solo.rho + tilt;
+  // finger mode: the physics still follows the finger, but on screen the handle stays (almost) put and the swing
+  // is shown as the bell's angle — sideways speed and offset lean it, like a wrist swinging a real bell
+  let x = 0, y = 0, lean = 0;
+  if (!usingSensor) {
+    const g = S.gain, hx = solo.st.Hx / g / (solo.kx || 1), hy = solo.st.Hy / g;
+    x = Math.max(-0.025, Math.min(0.025, hx * 0.12)); y = Math.max(-0.02, Math.min(0.02, hy * 0.12));
+    const tgt = Math.max(-0.75, Math.min(0.75, (solo.st.Vx / g / (solo.kx || 1)) * 0.22 + hx * 1.6));
+    solo.lean = (solo.lean || 0) + (tgt - (solo.lean || 0)) * Math.min(1, dt * 14); lean = solo.lean;
+  }
+  const ang = solo.rho + tilt + lean;
   solo.root.position.set(x - Math.sin(solo.rho) * half, y - Math.cos(solo.rho) * half, 0);
   solo.parts.g.rotation.set(0, 0, -ang);
   solo.parts.cl.rotation.z = -rel;
@@ -2827,9 +2859,12 @@ function setMode(m) {
     MODE = 'solo';
     for (const b of bells) { const r = soloGains(b); b.gSent = r.g; b.dSent = r.d; send({ type: 'g', id: b.idx, g: r.g, d: r.d, snap: true }); }
     // the sensor starts OFF; slide the 📳 switch to turn it on
+    $('#soBtns').insertBefore($('#qComp'), $('#soSensor'));   // コンプ sits left of the sensor switch
     resize(); buildSoloKeys(); soloHud(); syncSensorBtn();
+    if (!solo.sensor.on) setTimeout(soloTip, 400);
   } else {
     MODE = 'table';
+    $('#tl').insertBefore($('#qComp'), $('#bBell'));
     lastAspect = 0;                               // refit the whole keyboard on the next resize
     for (const b of bells) if (!b.lifted && b.td === 0 && S.soloDamp !== 'lv') setDamp(b, 0.6);
     for (const b of bells) { const r = bellGains(b); b.gSent = r.g; b.dSent = r.d; send({ type: 'g', id: b.idx, g: r.g, d: r.d, snap: true }); }
@@ -2866,7 +2901,7 @@ $('#soKeys').addEventListener('pointerdown', e => {
   soKeyDown.add(e.pointerId); solo.keyGuard = now() + 0.35;
   solo.pitch = +b.dataset.m; paintSoloKeys(); soloHud();
   // mouse: left click rings, right click only changes the pitch. Touch: rings unless the motion sensor is in use.
-  const ring = e.pointerType === 'mouse' ? e.button === 0 : !solo.sensor.got;
+  const ring = e.pointerType === 'mouse' && e.button === 0;    // touch: the keys only choose the pitch (ring by swinging)
   if (ring) strikeSolo([solo.pitch], 0.9);
 });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(ev, e => { if (soKeyDown.delete(e.pointerId)) solo.keyGuard = now() + 0.3; });
@@ -2991,6 +3026,21 @@ function paintPcTags() {
     b.appendChild(t);
   }
 }
+
+// how to play without the sensor: a see-through card over the bell; fades by itself or on a tap
+function soloTip() {
+  if (MODE !== 'solo' || solo.sensor.on) return;
+  const el = $('#soTip'), coarse = matchMedia('(pointer:coarse)').matches;
+  el.innerHTML = `<b>センサー OFF：指で振って演奏</b>
+    <span>🔔 画面のベルを${coarse ? '指でつかんで' : 'ドラッグして'}<em>左右に振る</em>と鳴ります</span>
+    <span>🎹 鍵盤は<em>音を選ぶだけ</em>（曲のときは振るたびに次の音へ）</span>
+    <span>✌ ${coarse ? '<em>2本指</em>でさわる' : '<em>右ボタン</em>を押す'}／「伸ばす」ボタン ＝ 次の音を伸ばす</span>
+    <span>📳 スイッチを右へスライドすると、スマホを振って演奏できます</span>
+    <small>タップで閉じる</small>`;
+  el.classList.add('on'); clearTimeout(soloTip.t);
+  soloTip.t = setTimeout(() => el.classList.remove('on'), 7000);
+}
+$('#soTip').addEventListener('pointerdown', () => { clearTimeout(soloTip.t); $('#soTip').classList.remove('on'); });
 
 /* ---------- one-bell mode: a see-through staff that scrolls through the song's notes ----------
    Spacing follows the real note lengths; the note to play sits on the gold line. Noteheads, stems, flags and dots
