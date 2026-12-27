@@ -1193,7 +1193,7 @@ const BUILTIN = {
 let S = Object.assign({}, DEFAULTS);
 try { Object.assign(S, JSON.parse(localStorage.getItem('hblab.last') || '{}')); } catch (e) {}
 S.out = 'speaker';                 // every launch starts on the speaker output (binaural is chosen each time)
-S.buffer = 'balanced';             // ...and on the middle playback buffer (the crackle guard may raise it during a session)
+S.buffer = 'balanced'; S.soloGesture = 'swing';            // ...and on the middle playback buffer (the crackle guard may raise it during a session)
 if (S.soloStaff === true) S.soloStaff = 'auto'; else if (S.soloStaff === false) S.soloStaff = 'off';
 if (!S.sensMig) { S.sensPreset = 'low'; S.sensMig = 1; }   // the sensor starts at "弱" (one-time switch for earlier saves)
 const saveLast = () => { try { localStorage.setItem('hblab.last', JSON.stringify(S)); } catch (e) {} };
@@ -2715,9 +2715,6 @@ function renderSensPop() {
   const sl = (k, label, min, max, step, fmt, desc) => `<div class="ctl"><div class="lab">${label}<b id="sv_${k}">${fmt(S[k])}</b></div><input type="range" data-sk="${k}" min="${min}" max="${max}" step="${step}" value="${S[k]}">${desc ? `<div class="desc">${desc}</div>` : ''}</div>`;
   const x = v => '×' + (+v).toFixed(2);
   $('#sensPop').innerHTML = `<div class="spHead"><b>センサーの感度</b><button class="tb" id="spClose">閉じる</button></div>
-    <div class="lab" style="margin:2px 0 4px">演奏のしかた</div>
-    <div class="seg" id="spGest"><button data-g="push" class="${S.soloGesture === 'push' ? 'on' : ''}">前へ押し出す<br><small>＝次の音</small></button><button data-g="tilt" class="${S.soloGesture === 'tilt' ? 'on' : ''}">前へ倒す<br><small>＝次の音</small></button><button data-g="swing" class="${S.soloGesture === 'swing' ? 'on' : ''}">振るたび<br><small>次の音</small></button></div>
-    <div class="note" style="margin:4px 0 0">${S.soloGesture === 'swing' ? 'これまでの方式：どう振っても次の音へ進みます。' : (S.soloGesture === 'tilt' ? 'スマホの上側を前（奥）へ素早く倒すと次の音。' : 'スマホを前（奥）へ押し出すと次の音。手前に引いても鳴りません。') + '手首を回す（真上から見て時計回り・反時計回り）と今の音。'}</div>
     <div class="lab" style="margin:10px 0 4px">感度</div>
     <div class="seg" id="spPre">${Object.entries(SENS_PRESETS).map(([k, p]) => `<button data-p="${k}" class="${S.sensPreset === k ? 'on' : ''}">${p.name}</button>`).join('')}</div>
     <div class="spMeter"><span>左右</span><i><b id="spm0"></b></i><span>上下</span><i><b id="spm1"></b></i><span>前後</span><i><b id="spm2"></b></i>${S.soloGesture !== 'swing' ? '<span>' + (S.soloGesture === 'tilt' ? '倒す' : '押し出し') + '</span><i class="spPush"><b id="spm3"></b><u></u></i><span>回転</span><i class="spPush"><b id="spm4"></b><u></u></i>' : ''}</div>
@@ -3478,48 +3475,64 @@ const TUT = (() => {
     return { ang, hit: t > a + 0.4 ? Math.max(0, 1 - Math.min(Math.abs(ph - 0.25), Math.abs(ph - 0.75)) * 7) : 0 };
   };
 
-  /* ---- scene 0: one bell, free play — choose the pitch on the keyboard, then push / turn ---- */
-  const s0 = { name: 'シングル：音を選んで鳴らす', dur: 13,
-    caps: [[0, '曲を選んでいないときは、画面の下に鍵盤が出ます'], [0.9, '① 鍵盤で音を選びます（センサー使用中は、選ぶだけで音は鳴りません）'], [2.1, '② スマホを手前に引いて、前へ押し出す → 選んだ音が鳴ります'],
-           [4, '別の音を選んで…'], [5.2, '引いて押し出す → その音が鳴ります'], [7, '③ 真上から見て時計回り・反時計回りに回す → 同じ音を何度でも鳴らせます'], [11.4, 'センサーを OFF にしたときは、鍵盤を押すだけで鳴ります']],
+  // one shake of the phone, seen from the front: it swings out to one side and back; rings at the turn-around
+  const shake = (t, a, side = 1) => {
+    if (t < a || t > a + 0.9) return { ang: 0, hit: 0 };
+    const u = (t - a) / 0.9, ang = side * 30 * Math.sin(u * Math.PI);
+    return { ang, hit: u > 0.45 && u < 0.95 ? (u - 0.45) / 0.5 : 0 };
+  };
+  // the hand holding the phone like a bell handle, swinging about the wrist (bottom)
+  const handPhone = (cx, cy, ang, sc = 1) => `<g transform="translate(${cx} ${cy + 70 * sc}) rotate(${ang})">
+      <rect x="${-20 * sc}" y="${-128 * sc}" width="${40 * sc}" height="${78 * sc}" rx="${7 * sc}" fill="#0d0b09" stroke="#c9b48a" stroke-width="2"/>
+      <rect x="${-16 * sc}" y="${-121 * sc}" width="${32 * sc}" height="${64 * sc}" rx="4" fill="#1f1913"/>
+      <path d="M${-17 * sc} ${-62 * sc} q${-6 * sc} ${30 * sc} ${4 * sc} ${58 * sc} l${26 * sc} 0 q${8 * sc} ${-26 * sc} ${4 * sc} ${-58 * sc} z" fill="#7a6a52" stroke="#6b5c44" stroke-width="1.5"/>
+      <circle r="${4 * sc}" fill="#c9b48a"/></g>`;
+  const swingArc = (cx, cy, r = 70) => `<path d="M${cx - r * 0.55} ${cy - r * 0.83} A${r} ${r} 0 0 1 ${cx + r * 0.55} ${cy - r * 0.83}" stroke="${gold}" stroke-width="2" fill="none" stroke-dasharray="4 4"/>
+      <path d="M${cx + r * 0.55} ${cy - r * 0.83} l-9 -3 l4 9 z" fill="${gold}"/><path d="M${cx - r * 0.55} ${cy - r * 0.83} l9 -3 l-4 9 z" fill="${gold}"/>`;
+
+  /* ---- scene 0: one bell, free play — choose the pitch on the keyboard, then shake ---- */
+  const s0 = { name: 'シングル：音を選んで鳴らす', dur: 11,
+    caps: [[0, '曲を選んでいないときは、画面の下に鍵盤が出ます'], [0.9, '① 鍵盤で音を選びます（選ぶだけで、音は鳴りません）'], [2.1, '② スマホをベルのように縦に持って振る → 選んだ音が鳴ります'],
+           [4, '別の音を選んで…'], [5.2, '振る → その音が鳴ります'], [6.8, '振るたびに、同じ音を何度でも鳴らせます'], [9.6, 'センサー OFF のときは、画面のベルを指でつかんで振ります']],
     render(t) {
       let out = '';
       const pick = t < 4.3 ? 2 : 4, nm = ['C5', 'D5', 'E5', 'F5', 'G5', 'A5', 'B5'][pick];
       const tapA = t > 0.9 && t < 1.6 ? seg(t, 0.9, 1.3) : 0, tapB = t > 4 && t < 4.7 ? seg(t, 4, 4.4) : 0;
-      const a = stroke(t, 2.1), b = stroke(t, 5.2), tw = turnAt(t, 7, 11.2);
-      const hitK = t > 11.6 && t < 12.3 ? (t - 11.6) / 0.7 : 0;
-      const ringU = a.hit || b.hit || hitK, hit = ringU ? 1 - ringU : tw.hit;
+      const sk = [shake(t, 2.3, 1), shake(t, 5.3, -1), shake(t, 6.9, 1), shake(t, 7.9, -1), shake(t, 8.9, 1)];
+      const ang = sk.reduce((a, q) => a + q.ang, 0), ringU = sk.reduce((a, q) => a || q.hit, 0), hit = ringU ? 1 - ringU : 0;
       let keysSvg = '';
       for (let i = 0; i < 7; i++) keysSvg += `<rect x="${-54 + i * 15.4}" y="34" width="14.6" height="40" rx="2" fill="${i === pick && t > 1.1 ? '#ffd75e' : '#f3ead8'}"/>`;
       [0, 1, 3, 4, 5].forEach(i => { keysSvg += `<rect x="${-54 + i * 15.4 + 10}" y="34" width="9.5" height="23" fill="#1a1510"/>`; });
-      out += phone(100, 150, 120, 200, 0, bell(0, -8, 0.65, 0, hit) + keysSvg);
-      out += spark(100, 112, ringU || (tw.hit > 0.25 ? 1 - tw.hit : 0));
+      out += phone(100, 150, 120, 200, 0, bell(0, -8, 0.65, ang * 0.5, hit) + keysSvg);
+      out += spark(100, 112, ringU);
       out += noteTag(100, 36, t < 1.1 ? '—' : nm, hit > 0.3);
       if (tapA) out += finger(100 - 54 + 2 * 15.4 + 7, 150 + 62, tapA);
       if (tapB) out += finger(100 - 54 + 4 * 15.4 + 7, 150 + 62, tapB);
-      if (t > 11.6) out += finger(100 - 54 + 4 * 15.4 + 7, 150 + 62, seg(t, 11.5, 11.9));
-      const off = a.off + b.off, dir = a.dir || b.dir;
-      out += topDown(262, 130, off, tw.ang, 0.9, (dir ? upDown(262, 130, dir, 0.9) : '') + (t > 7 && t < 11.2 ? turnArcs(262, 130 - off * 0.9, 38) : ''));
-      out += label(262, 252, '真上から見たところ（頭が手前）', 10, dim);
+      out += handPhone(262, 130, ang, 0.95);
+      if (t > 2.1) out += swingArc(262, 197, 120) + label(262, 52, '左右に振る', 12, gold);
+      out += label(262, 252, '手に持ったスマホ', 10, dim);
       return out;
     } };
 
   /* ---- scene 1: playing a song with the motion sensor ---- */
-  const s1 = { name: 'シングル：曲を演奏', dur: 13,
-    caps: [[0, '曲を選んだら、スマホをベルの持ち手のように縦に持ちます'], [1.3, '① いったん手前へ引いて…'], [2.0, '② 前へ押し出すと → 次の音が鳴ります'], [4.2, 'もう一度、引いて押し出す → また次の音へ'],
-           [6.6, '③ 真上から見て時計回り・反時計回りに手首を回す → いまの音がもう一度鳴ります（次へは進みません）'], [10, '回し続ければ同じ音を鳴らし続けて、長い音にできます']],
+  const s1 = { name: 'シングル：曲を演奏', dur: 11,
+    caps: [[0, '曲を選んだら、スマホをベルの持ち手のように縦に持ちます'], [1.2, '① 振ると → 最初の音が鳴ります'], [2.6, '② 振るたびに、次の音へ進みます'],
+           [6.4, '③ 長い音は「伸ばす」ボタンを押してから振ると、押している間その音を続けられます']],
     render(t) {
       let out = '';
-      const a = stroke(t, 1.3), b = stroke(t, 4.2), tw = turnAt(t, 6.4, 13);
-      const n = t < 2.15 ? 0 : t < 5.05 ? 1 : 2, ringU = a.hit || b.hit, hit = ringU ? 1 - ringU : tw.hit;
-      out += phone(80, 140, 74, 130, 0, bell(0, 10, 0.62, 0, hit));
-      out += spark(80, 106, ringU || (tw.hit > 0.25 ? 1 - tw.hit : 0));
-      out += noteTag(80, 52, NOTES[n], hit > 0.3);
+      const times = [1.3, 2.7, 3.7, 4.7, 5.7], sk = times.map((a, k) => shake(t, a, k % 2 ? -1 : 1));
+      const holdOn = t > 6.6 && t < 10.2, hs = [shake(t, 7.4, 1), shake(t, 8.4, -1), shake(t, 9.3, 1)];
+      const all = sk.concat(hs), ang = all.reduce((a, q) => a + q.ang, 0), ringU = all.reduce((a, q) => a || q.hit, 0), hit = ringU ? 1 - ringU : 0;
+      const n = times.filter(a => t > a + 0.45).length;
+      out += phone(80, 140, 74, 130, 0, bell(0, 10, 0.62, ang * 0.5, hit) +
+        (t > 6.6 ? `<circle cx="0" cy="48" r="13" fill="${holdOn ? 'rgba(231,194,122,.9)' : 'rgba(20,17,13,.8)'}" stroke="${gold}" stroke-width="1.5"/><text y="52" text-anchor="middle" font-size="9" fill="${holdOn ? '#1a120a' : gold}" font-weight="700">伸ばす</text>` : ''));
+      if (holdOn) out += finger(80, 192, 1);
+      out += spark(80, 106, ringU);
+      out += noteTag(80, 52, n ? NOTES[(n - 1) % NOTES.length] : '♪', hit > 0.3);
       out += label(80, 232, '画面', 10, dim);
-      const off = a.off + b.off, dir = a.dir || b.dir;
-      out += topDown(240, 120, off, tw.ang, 1, (dir ? upDown(240, 120, dir) : '') + (t > 6.4 ? turnArcs(240, 120 - off, 42) : ''));
-      if (t > 6.4) out += label(240, 40, tw.ang > 0 ? '時計回り ↻' : '反時計回り ↺', 12, tw.ang > 0 ? gold : '#8fa8ff');
-      out += label(240, 264, '真上から見たところ（頭が手前）', 10, dim);
+      out += handPhone(240, 120, ang, 1);
+      if (t > 1.2) out += swingArc(240, 190, 125) + label(240, 40, holdOn ? '押している間は同じ音' : '振るたびに次の音', 12, holdOn ? '#8fa8ff' : gold);
+      out += label(240, 264, '手に持ったスマホ', 10, dim);
       return out;
     } };
 
@@ -3574,7 +3587,7 @@ const TUT = (() => {
   /* ---- scene 4: choose a song and play ---- */
   const s4 = { name: '曲を選んで演奏', dur: 13,
     caps: [[0, '「♪ 曲演奏」（マルチでは「♪ 曲」）を押して曲を選びます'], [1.6, '季節ごとの曲や、MIDI・曲入力で作った曲から選べます'], [3.4, '選ぶと「どちらで演奏しますか？」— マルチは台のベルが自動で演奏、シングルは自分で振って演奏'],
-           [5.6, 'シングルを選ぶと、流れる楽譜を見ながら演奏できます'], [7.2, '押し出す（または振る）たびに楽譜が進みます。金色の線の音が次に鳴る音です'], [11.2, '終わったら「■ 終了」で鍵盤に戻ります']],
+           [5.6, 'シングルを選ぶと、流れる楽譜を見ながら演奏できます'], [7.2, '振るたびに楽譜が進みます。金色の線の音が次に鳴る音です'], [11.2, '終わったら「■ 終了」で鍵盤に戻ります']],
     render(t) {
       let out = phone(180, 150, 200, 286, 0, '');
       const sx = 90, sy = 18;
@@ -4069,7 +4082,6 @@ const UI = [
     { k: 'tapRing', t: 'check', label: 'タップだけで鳴らす（自動ストローク）' },
     { k: 'autoStr', t: 'seg', label: '自動ストローク・キーボードの強さ', opts: [[0, '弱'], [1, 'ふつう'], [2, '強']] }]},
   { sec: 'シングルベルモード（スマホを振る）', id: 'solo', items: [
-    { k: 'soloGesture', t: 'select', label: 'センサーでの演奏のしかた', desc: '「押し出し」では、スマホを一度引いてから前へ押し出すと次の音、手首を回すと今の音が鳴ります。手首を回して音を伸ばしても、次の音へ進んでしまいません。強さの調整は「📳 センサー設定」から。', opts: [['push', '前へ押し出す＝次の音／手首を回す＝今の音'], ['tilt', '前へ倒す＝次の音／手首を回す＝今の音'], ['swing', '振るたびに次の音（これまでの方式）']] },
     { k: 'soloStaff', t: 'select', label: '曲のときの流れる譜面', desc: '音符の長さがはっきりしない曲（手で弾いて録った MIDI など）は、自動でピアノロールにします。', opts: [['auto', '自動（五線譜／ピアノロール）'], ['staff', 'いつも五線譜'], ['roll', 'いつもピアノロール'], ['off', '表示しない']] },
     { k: 'soloDamp', t: 'select', label: '次の音へ進むとき、前の音を', desc: 'センサーの感度はシングルモードの「📳 センサー設定」ボタンから（弱・中・強、軸ごとの調整）。', opts: [['short', '軽く押さえる（0.35 秒で減衰）'], ['stop', 'すぐ止める'], ['lv', '止めない（重ねて響かせる）']] }]},
   { sec: '見た目', id: 'look', items: [
