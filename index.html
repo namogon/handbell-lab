@@ -2584,7 +2584,7 @@ function soloHud() {
   } else {
     $('#soKeys').style.display = 'none'; $('#soSeek').style.display = '';
     // phone without the sensor: no 伸ばす button — two fingers do it, so just a faint reminder at the bottom
-    const twoF = !solo.sensor.on && matchMedia('(pointer:coarse)').matches;
+    const twoF = !solo.sensor.on && isTouchDev();
     if (twoF) { $('#soHold').style.display = 'none'; solo.holdBtn = false; syncHold(); } else { $('#soHold').style.display = ''; $('#soHold').place(); }
     $('#soTwo').style.display = twoF ? '' : 'none';
     $('#soNote').textContent = i >= 0 ? names(gNotes(g[i])) : '♪';
@@ -3036,7 +3036,7 @@ function paintPcTags() {
 // how to play without the sensor: a see-through card over the bell; fades by itself or on a tap
 function soloTip() {
   if (MODE !== 'solo' || solo.sensor.on) return;
-  const el = $('#soTip'), coarse = matchMedia('(pointer:coarse)').matches;
+  const el = $('#soTip'), coarse = isTouchDev();
   el.innerHTML = `<b>センサー OFF：指で振って演奏</b>
     <span>🔔 画面のベルを${coarse ? '指でつかんで' : 'ドラッグして'}<em>左右に振る</em>と鳴ります</span>
     <span>🎹 鍵盤は<em>音を選ぶだけ</em>（曲のときは振るたびに次の音へ）</span>
@@ -3047,6 +3047,10 @@ function soloTip() {
   soloTip.t = setTimeout(() => el.classList.remove('on'), 7000);
 }
 $('#soTip').addEventListener('pointerdown', () => { clearTimeout(soloTip.t); $('#soTip').classList.remove('on'); });
+
+// a phone/tablet: any touch screen, or a touch seen once (some phones don't report pointer:coarse)
+function isTouchDev() { return solo.touchSeen || navigator.maxTouchPoints > 0 || 'ontouchstart' in window || matchMedia('(pointer:coarse), (any-pointer:coarse)').matches; }
+addEventListener('touchstart', () => { if (!solo.touchSeen) { solo.touchSeen = true; if (MODE === 'solo') soloHud(); } }, { passive: true, capture: true });
 
 /* ---------- one-bell mode: a see-through staff that scrolls through the song's notes ----------
    Spacing follows the real note lengths; the note to play sits on the gold line. Noteheads, stems, flags and dots
