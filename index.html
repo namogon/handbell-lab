@@ -368,6 +368,9 @@ body.solo #stage.port #tl #bBell,body.solo #stage.port #tl #bVenue,body.solo #st
 body.solo #stage.port #tl #bTut{width:34px;min-width:34px}
 body.solo #stage.port #tl #bMode button{padding:0 5px!important;font-size:12px!important}
 body.solo #stage.port #bPanel,body.solo #stage.port #bFull{width:40px!important;min-width:40px}
+.credit{font-size:11px;letter-spacing:.06em;color:rgba(240,228,205,.32);pointer-events:none;user-select:none}
+.stCredit{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom))}
+.uiCredit{margin:18px 0 6px;padding-top:12px;border-top:1px solid rgba(201,180,138,.25);text-align:center}
 </style>
 </head>
 <body>
@@ -457,10 +460,11 @@ body.solo #stage.port #bPanel,body.solo #stage.port #bFull{width:40px!important;
   <div class="tutCtl"><button class="tb" id="tutPrev">⏮</button><button class="tb" id="tutPlay">❚❚</button><button class="tb" id="tutNext">⏭</button></div>
 </div></div>
 <div class="overlay" id="start">
+  <div class="credit stCredit">2026 (C) hasega-design</div>
   <h2>HANDBELL LAB</h2>
   <p>ハイレゾハンドベルシミュレーター</p>
   <div class="stChoices">
-    <button class="stc" id="stSolo"><b>🔔 シングルベルで演奏する</b><small>スマホを1本のベルに見立てて演奏。前へ押し出すたびに曲の次の音へ</small></button>
+    <button class="stc" id="stSolo"><b>🔔 シングルベルで演奏する</b><small>鍵盤で音を選び、画面のベルを指で振って演奏。曲を選ぶと振るたびに次の音へ</small></button>
     <button class="stc" id="stTable"><b>🎹 マルチタップで演奏する</b><small>台に並んだベルを指でタップ・ドラッグ。曲を選ぶと次の音が光ります</small></button>
     <button class="stc" id="stSet"><b>⚙ 詳細設定</b><small>ベルの素材・会場・聴く位置・音切れ対策など</small></button>
   </div>
@@ -2357,10 +2361,20 @@ function unloadSong() {
   if (MODE === 'solo') { buildSoloKeys(); soloHud(); }
 }
 function selectedNotes(sel) { return song.notes.filter(n => sel.has(n.ch)); }
-function startPlayer() {
+// automatic playing in multi: many bells at once, so use the large playback buffer while it plays, then put it back
+async function bigBuffer() {
+  if (S.buffer === 'playback' || !ctx) return;
+  player.bufPrev = S.buffer; S.buffer = 'playback'; await reAudio(true);
+}
+function restoreBuffer(delay = 0) {
+  const prev = player.bufPrev; if (!prev) return;
+  player.bufPrev = null;
+  setTimeout(() => { if (player.on || S.buffer !== 'playback') return; S.buffer = prev; reAudio(true); }, delay);
+}
+async function startPlayer() {
   if (!song.notes.length) { openSongs(); return; }
   if (MODE !== 'table') setMode('table');
-  initAudio();
+  await initAudio(); await bigBuffer();
   player.list = selectedNotes(song.selT).map(n => ({ ...n, m: foldNote(n.n), mt: trueNote(n.n) }));
   if (!player.list.length) { flashToast('鳴らすチャンネルを選んでください'); openSongs(); return; }
   const t0 = player.list[0].t;
@@ -2368,9 +2382,10 @@ function startPlayer() {
   player.end = Math.max(...player.list.map(n => n.t + n.dur));
   updateBar(); guideHud();
 }
-function stopPlayer() {
+function stopPlayer(natural) {
   if (!player.on) return;
   player.on = false; player.paused = false;
+  restoreBuffer(natural ? 2500 : 300);      // let the last notes ring out before switching back
   for (const b of bells) if (b.autoUntil) b.autoUntil = Math.min(b.autoUntil, now() + 0.05);
   for (const vb of vbells.values()) if (vb.autoUntil) vb.autoUntil = Math.min(vb.autoUntil, now() + 0.05);
   updateBar(); guideHud();
@@ -2400,7 +2415,7 @@ function playerTick(t) {
     }
   }
   const pr = $('#barProg'); if (pr) pr.style.width = Math.min(100, 100 * el / Math.max(0.1, player.end)) + '%';
-  if (player.i >= player.list.length && el > player.end + 0.3) { stopPlayer(); flashToast('演奏が終わりました'); }
+  if (player.i >= player.list.length && el > player.end + 0.3) { stopPlayer(true); flashToast('演奏が終わりました'); }
 }
 
 /* song drawer */
@@ -4261,7 +4276,7 @@ function ctlHTML(c) {
 }
 const CTL = {}; UI.forEach(s => (s.items || []).forEach(c => CTL[c.k] = c));
 function renderUI() {
-  $('#ui').innerHTML = UI.map(s => `<h3${s.id ? ` id="sec_${s.id}"` : ''}>${s.sec}</h3><div${s.id ? ` id="box_${s.id}"` : ''}>${s.custom ? s.custom() : s.items.map(ctlHTML).join('')}</div>`).join('');
+  $('#ui').innerHTML = UI.map(s => `<h3${s.id ? ` id="sec_${s.id}"` : ''}>${s.sec}</h3><div${s.id ? ` id="box_${s.id}"` : ''}>${s.custom ? s.custom() : s.items.map(ctlHTML).join('')}</div>`).join('') + '<div class="credit uiCredit">2026 (C) hasega-design</div>';
   renderModes();
 }
 let rebuildTimer = 0;
@@ -4279,10 +4294,10 @@ function onSet(k, v) {
   if (c.master) routeMaster();
   if (c.reaudio) reAudio();
 }
-async function reAudio() {
+async function reAudio(quiet) {
   if (!ctx) return;
   const old = ctx; ctx = null; audioReady = false; post = null; meter = null; await old.close().catch(() => {});
-  await initAudio(); flashToast(`再生 ${ctx.sampleRate / 1000} kHz`);
+  await initAudio(); if (!quiet) flashToast(`再生 ${ctx.sampleRate / 1000} kHz`);
 }
 $('#ui').addEventListener('input', e => { const k = e.target.dataset.k; if (k && e.target.type === 'range') onSet(k, e.target.value); });
 $('#ui').addEventListener('change', e => {
